@@ -139,6 +139,7 @@ class _R2SyncSectionState extends ConsumerState<R2SyncSection> {
     ('trade', '交易紀錄'),
     ('smoking', '抽菸記錄'),
     ('drinking', '喝酒記錄'),
+    ('books', '書櫃'),
     ('debt', '負債管理'),
     ('ledger', '記帳'),
     ('i88', 'i88'),
@@ -646,6 +647,14 @@ class _R2SyncSectionState extends ConsumerState<R2SyncSection> {
           (p) => _habitPhases['drinking'] = p,
           (onPhase) => service.syncDrinking(
             container.read(drinkingRepositoryProvider),
+            onPhase: onPhase,
+          ),
+        ),
+        run(
+          '書櫃',
+          (p) => _habitPhases['books'] = p,
+          (onPhase) => service.syncBooks(
+            container.read(bookRepositoryProvider),
             onPhase: onPhase,
           ),
         ),

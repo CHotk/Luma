@@ -25,6 +25,7 @@ void main() {
     'i88': '/i88',
     '抽菸記錄': '/smoking-log',
     '喝酒記錄': '/drinking-log',
+    '書櫃': '/bookshelf',
     '本機儲存': '/local-storage',
     '多裝置同步': '/sync',
     '除錯': '/debug-log',

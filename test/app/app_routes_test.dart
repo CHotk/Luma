@@ -42,6 +42,7 @@ void main() {
     '/smoking-log/stats',
     '/drinking-log',
     '/drinking-log/stats',
+    '/bookshelf',
     '/music',
     '/music/search',
     '/music/log',

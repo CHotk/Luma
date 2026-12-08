@@ -257,6 +257,7 @@ class AppHomeDashboard extends ConsumerWidget {
               ('i88', '/i88'),
               ('抽菸記錄', '/smoking-log'),
               ('喝酒記錄', '/drinking-log'),
+              ('書櫃', '/bookshelf'),
               ('本機儲存', '/local-storage'),
               ('除錯', '/debug-log'),
             ])

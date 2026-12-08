@@ -10,6 +10,7 @@ import '../features/crypto_watch/trade_journal_page.dart';
 import '../features/crypto_watch/trade_report_page.dart';
 import '../features/smoking_log/smoking_page.dart';
 import '../features/smoking_log/smoking_stats_page.dart';
+import '../features/bookshelf/bookshelf_page.dart';
 import '../features/drinking_log/drinking_page.dart';
 import '../shared/web/web_redirect.dart';
 import '../features/drinking_log/drinking_stats_page.dart';
@@ -155,6 +156,8 @@ final appRouter = GoRouter(
       builder: (_, _) => const SmokingStatsPage(),
     ),
     GoRoute(path: '/drinking-log', builder: (_, _) => const DrinkingPage()),
+    // 書櫃（2026-12-08）：五個分頁共用一份書單。
+    GoRoute(path: '/bookshelf', builder: (_, _) => const BookshelfPage()),
     GoRoute(
       path: '/drinking-log/stats',
       builder: (_, _) => const DrinkingStatsPage(),

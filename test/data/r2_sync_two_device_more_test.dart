@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:lume/data/cloud/r2_client.dart';
 import 'package:lume/data/cloud/r2_credentials_store.dart';
 import 'package:lume/data/cloud/r2_sync_service.dart';
+import 'package:lume/data/repositories/book_repository.dart';
 import 'package:lume/data/repositories/debt_repository.dart';
 import 'package:lume/data/repositories/diary_password_store.dart';
 import 'package:lume/data/repositories/diary_repository.dart';
@@ -26,6 +27,7 @@ import 'package:lume/data/repositories/yt_video_rating_store.dart';
 import 'package:lume/data/repositories/yt_video_song_store.dart';
 import 'package:lume/data/repositories/yt_video_watch_store.dart';
 import 'package:lume/data/storage/key_value_store.dart';
+import 'package:lume/domain/models/book.dart';
 import 'package:lume/domain/models/diary_entry.dart';
 import 'package:lume/domain/models/fitness.dart';
 import 'package:lume/domain/models/history.dart';
@@ -203,6 +205,35 @@ void main() {
     await service(a).syncSmoking(SmokingRepository(a));
     await service(b).syncSmoking(SmokingRepository(b));
     expect(await SmokingRepository(b).loadAll(), isEmpty);
+  });
+
+  test('書櫃：一個 books.json，A 加的書（含不記得的日期）B 看得到，改的、刪的也同步', () async {
+    final a = _MemoryStore(), b = _MemoryStore();
+    final book = await BookRepository(a).save(
+      Book(
+        id: 'b1',
+        title: '解憂雜貨店',
+        status: BookStatus.done,
+        start: '?',
+        end: '2019',
+        addedAt: t0,
+      ),
+    );
+    await service(a).syncBooks(BookRepository(a));
+    expect(bucket.keys, contains('books.json'));
+    await service(b).syncBooks(BookRepository(b));
+    final got = (await BookRepository(b).loadAll()).single;
+    expect((got.title, got.start, got.end), ('解憂雜貨店', '?', '2019'));
+    // B 改評分 → A 同步下來看得到。
+    await BookRepository(b).save(got.copyWith(rating: 5));
+    await service(b).syncBooks(BookRepository(b));
+    await service(a).syncBooks(BookRepository(a));
+    expect((await BookRepository(a).loadAll()).single.rating, 5);
+    // A 刪掉 → B 也不見。
+    await BookRepository(a).delete(book.id);
+    await service(a).syncBooks(BookRepository(a));
+    await service(b).syncBooks(BookRepository(b));
+    expect(await BookRepository(b).loadAll(), isEmpty);
   });
 
   test('債務：還款紀錄跟設定一起同步', () async {

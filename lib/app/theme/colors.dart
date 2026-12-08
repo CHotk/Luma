@@ -96,4 +96,54 @@ abstract final class AppColors {
   /// 頻道「冷藏」區（不常看但還不刪的，見 `YtChannel.coldAt`）專用色，
   /// 冰藍色，跟置頂的金色一冷一暖對比（2026-10-02 加）。
   static const ytColdAccent = Color(0xFF8EC5E8);
+
+  /// 書櫃（2026-12-08，設計稿 `design-history/書櫃功能設計/`）。主色是
+  /// 書頁的暖金色，跟其他功能的藍／櫻／綠分開。
+  static const bookAccent = Color(0xFFE8B96A);
+  static const bookAccentInk = Color(0xFF2A1C0C);
+
+  /// 木頭書櫃那一頁：櫃子內側的深色、層板上中下三段木色、讀完那天的紅緞帶、
+  /// 讀到哪的金書籤。
+  static const bookShelfInsideTop = Color(0xFF20150E);
+  static const bookShelfInsideBottom = Color(0xFF2E1F15);
+  static const bookPlankTop = Color(0xFF9A6A42);
+  static const bookPlankMid = Color(0xFF6E4628);
+  static const bookPlankBottom = Color(0xFF4A2E19);
+  static const bookRibbon = Color(0xFFB43A2E);
+  static const bookRibbonInk = Color(0xFFFBE9D6);
+
+  /// 借閱卡：米色卡紙、藍色橫線、紅色歸還章、藍色借出章。
+  static const bookCardPaper = Color(0xFFF3E6C9);
+  static const bookCardInk = Color(0xFF3A2A1C);
+  static const bookCardLine = Color(0x4D466EAA);
+  static const bookStampRed = Color(0xFF9E2B20);
+  static const bookStampBlue = Color(0xFF2E5CA0);
+
+  /// 年度回顧的大卡漸層。
+  static const bookHeroA = Color(0xFFC2552D);
+  static const bookHeroB = Color(0xFFE39A3B);
+
+  /// 封面底下的陰影、左邊書背的深淺、詳情／新增面板底色。
+  static const bookShadow = Color(0x66000000);
+  static const bookSpineDark = Color(0x47000000);
+  static const bookSpineLight = Color(0x1FFFFFFF);
+  static const bookSpineClear = Color(0x00000000);
+  static const bookSheet = Color(0xFF1C1814);
+
+  /// 時間軸上「今天」那條線。
+  static const bookToday = Color(0xFFFF6B6B);
+
+  /// 沒有封面圖時的書名色塊，依書名挑一個，同一本書每次都一樣。
+  static const bookPalette = [
+    Color(0xFF6B5B95),
+    Color(0xFF2F6E5A),
+    Color(0xFF955251),
+    Color(0xFF2F5D7C),
+    Color(0xFFB0773A),
+    Color(0xFF7D4E6B),
+    Color(0xFF3E7C3A),
+    Color(0xFF8C5A3C),
+    Color(0xFF1B3557),
+    Color(0xFFB23A2E),
+  ];
 }

@@ -34,6 +34,8 @@ import '../repositories/smoking_repository.dart';
 import '../repositories/trade_repository.dart';
 import '../../domain/models/drinking_entry.dart';
 import '../repositories/drinking_repository.dart';
+import '../../domain/models/book.dart';
+import '../repositories/book_repository.dart';
 import '../repositories/fitness_repository.dart';
 import '../repositories/history_repository.dart';
 import '../repositories/kana_exam_repository.dart';
@@ -1334,6 +1336,19 @@ class R2SyncService {
   }) => _syncRecords<DrinkingEntry>(
     key: 'drinking.json',
     fromJson: DrinkingEntry.fromJson,
+    toJson: (e) => e.toJson(),
+    mergeFromCloud: repo.mergeFromCloud,
+    allForUpload: repo.allForUpload,
+    onPhase: onPhase,
+  );
+
+  /// 書櫃（`books.json`，2026-12-08）：五個分頁共用的那一份書單。
+  Future<({int downloaded, int uploaded})> syncBooks(
+    BookRepository repo, {
+    void Function(SyncPhase phase)? onPhase,
+  }) => _syncRecords<Book>(
+    key: 'books.json',
+    fromJson: Book.fromJson,
     toJson: (e) => e.toJson(),
     mergeFromCloud: repo.mergeFromCloud,
     allForUpload: repo.allForUpload,

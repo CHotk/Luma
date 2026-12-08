@@ -34,6 +34,7 @@ const appHomeCards = <HomeCard>[
   (id: 'i88', label: 'i88'),
   (id: 'smoking', label: '抽菸記錄'),
   (id: 'drinking', label: '喝酒記錄'),
+  (id: 'bookshelf', label: '書櫃'),
   (id: 'sync', label: '多裝置同步'),
   (id: 'debug', label: '除錯'),
 ];
@@ -140,6 +141,13 @@ class AppHomePage extends ConsumerWidget {
         icon: Icons.local_bar_outlined,
         color: Color(0xFFE0607E),
         route: '/drinking-log',
+      ),
+      const _HomeItem(
+        id: 'bookshelf',
+        label: '書櫃',
+        icon: Icons.auto_stories_outlined,
+        color: AppColors.bookAccent,
+        route: '/bookshelf',
       ),
       const _HomeItem(
         id: 'sync',

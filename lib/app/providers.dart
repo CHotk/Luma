@@ -6,7 +6,9 @@ import '../data/repositories/i88_repository.dart';
 import '../data/repositories/ledger_repository.dart';
 import '../data/repositories/trade_repository.dart';
 import '../data/repositories/smoking_repository.dart';
+import '../data/repositories/book_repository.dart';
 import '../data/repositories/drinking_repository.dart';
+import '../data/services/book_search_service.dart';
 import '../data/repositories/diary_repository.dart';
 import '../data/repositories/error_log_repository.dart';
 import '../data/repositories/fitness_repository.dart';
@@ -116,6 +118,16 @@ final smokingRepositoryProvider = Provider<SmokingRepository>(
 
 final drinkingRepositoryProvider = Provider<DrinkingRepository>(
   (ref) => DrinkingRepository(ref.watch(keyValueStoreProvider)),
+);
+
+/// 書櫃（2026-12-08）：五個分頁共用這一份書單。
+final bookRepositoryProvider = Provider<BookRepository>(
+  (ref) => BookRepository(ref.watch(keyValueStoreProvider)),
+);
+
+/// 新增書時搜尋封面用；測試換成假的，不打網路。
+final bookSearchServiceProvider = Provider<BookSearchService>(
+  (ref) => BookSearchService(),
 );
 
 final fitnessRepositoryProvider = Provider<FitnessRepository>(

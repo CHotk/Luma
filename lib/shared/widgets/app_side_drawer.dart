@@ -69,6 +69,7 @@ class _AppSideDrawerState extends State<AppSideDrawer> {
     final isI88 = location.startsWith('/i88');
     final isSmoking = location.startsWith('/smoking-log');
     final isDrinking = location.startsWith('/drinking-log');
+    final isBookshelf = location.startsWith('/bookshelf');
     final isLanguage =
         !isHome &&
         !isDiary &&
@@ -83,7 +84,8 @@ class _AppSideDrawerState extends State<AppSideDrawer> {
         !isLedger &&
         !isI88 &&
         !isSmoking &&
-        !isDrinking;
+        !isDrinking &&
+        !isBookshelf;
 
     return Drawer(
       width: 270,
@@ -260,6 +262,15 @@ class _AppSideDrawerState extends State<AppSideDrawer> {
                           onTap: () {
                             Navigator.of(context).pop();
                             if (!isDrinking) context.go('/drinking-log');
+                          },
+                        ),
+                        _NavItem(
+                          icon: Icons.auto_stories_outlined,
+                          label: '書櫃',
+                          active: isBookshelf,
+                          onTap: () {
+                            Navigator.of(context).pop();
+                            if (!isBookshelf) context.go('/bookshelf');
                           },
                         ),
                         const Padding(
