@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>書櫃功能五種設計</title>
+<style>
+  :root { --bg:#0B0B12; --card:#151520; --card2:#1A1A27; --line:#2A2A3D; --ink:#F4F3F8; --ink2:#A9A8B8; --ink3:#75748A; --accent:#E8B96A; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; }
+  body { background:var(--bg); color:var(--ink); min-height:100vh; font:14px/1.5 -apple-system,"SF Pro Text",system-ui,"Segoe UI","Microsoft JhengHei",sans-serif; }
+  .page { max-width:1160px; margin:0 auto; padding:24px 16px 60px; }
+  h1 { font-size:21px; margin:0 0 6px; }
+  .lead { color:var(--ink2); font-size:13px; margin:0 0 14px; max-width:900px; } .lead b { color:var(--ink); }
+  .vtabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px; }
+  .vtabs button { border:1px solid var(--line); background:var(--card); color:var(--ink2); padding:8px 14px; border-radius:99px; cursor:pointer; font-size:13px; }
+  .vtabs button.on { border-color:var(--accent); color:#fff; background:rgba(232,185,106,.25); }
+  .stage { display:flex; gap:28px; align-items:flex-start; flex-wrap:wrap; justify-content:center; }
+  .notes { flex:1 1 330px; max-width:480px; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px 20px; font-size:13.5px; color:var(--ink2); }
+  .notes h2 { color:var(--ink); font-size:17px; margin:0 0 4px; }
+  .notes .tag { display:inline-block; font-size:11px; padding:1px 8px; border-radius:99px; background:rgba(232,185,106,.15); color:var(--accent); margin-bottom:8px; }
+  .notes h3 { color:var(--ink); font-size:13.5px; margin:14px 0 4px; }
+  .notes ul { margin:0; padding-left:18px; } .notes li { margin:3px 0; }
+  .notes .box { margin-top:14px; padding:11px 13px; border-radius:12px; background:var(--card2); border:1px solid var(--line); font-size:12.5px; }
+  .notes .box b { color:var(--ink); }
+  .notes .try { margin-top:14px; padding:10px 12px; border-radius:12px; background:rgba(232,185,106,.08); border:1px solid rgba(232,185,106,.3); color:var(--ink); font-size:12.5px; }
+
+  /* 手機框：固定高度、不被 flex 擠壓 */
+  .phone { width:390px; max-width:100%; height:820px; flex-shrink:0; border-radius:44px; border:1px solid var(--line); position:relative; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,.55); background:var(--pbg); color:var(--pink); transition:background .5s; }
+  .screen { position:absolute; inset:0; overflow-y:auto; padding:46px 16px 120px; scrollbar-width:none; }
+  .screen::-webkit-scrollbar { display:none; }
+  .status { position:absolute; top:0; left:0; right:0; height:40px; display:flex; align-items:center; justify-content:space-between; padding:0 30px; font-size:13px; font-weight:700; z-index:30; pointer-events:none; color:var(--pink); }
+  .home-ind { position:absolute; bottom:7px; left:50%; transform:translateX(-50%); width:124px; height:5px; border-radius:9px; background:var(--pink); opacity:.55; z-index:90; pointer-events:none; }
+  .glow { position:absolute; inset:0 0 auto 0; height:420px; pointer-events:none; transition:background .6s; }
+
+  /* 主題 */
+  .v1 { --pbg:#F2F2F7; --pink:#111114; --pink2:#6B6B73; --pink3:#9A9AA3; --pcard:#FFFFFF; --pline:#E2E2E8; --pacc:#0A84FF; --psheet:#FFFFFF; --pchip:#E6E6EC; }
+  .v2 { --pbg:#2B1D14; --pink:#F7EBDD; --pink2:#CDB49B; --pink3:#9C8066; --pcard:#3A291D; --pline:#5A412E; --pacc:#E8B96A; --psheet:#F6EBDD; --pchip:#43301F; }
+  .v3 { --pbg:#0E1424; --pink:#EEF2FF; --pink2:#A3AECB; --pink3:#6D7896; --pcard:#161F35; --pline:#26314F; --pacc:#7EA6FF; --psheet:#151D31; --pchip:#1D2741; }
+  .v4 { --pbg:#F6F0E4; --pink:#2A2118; --pink2:#7A6A57; --pink3:#A8977F; --pcard:#FFFBF2; --pline:#E6DAC4; --pacc:#C2552D; --psheet:#FFFBF2; --pchip:#EDE3D0; }
+  .v5 { --pbg:#07070A; --pink:#F4F3F8; --pink2:#A9A8B8; --pink3:#75748A; --pcard:rgba(255,255,255,.06); --pline:rgba(255,255,255,.1); --pacc:#FFD27A; --psheet:#17171F; --pchip:rgba(255,255,255,.08); }
+  .v2 .sheet { color:#2B1D14; --pink:#2B1D14; --pink2:#7A5E45; --pink3:#A88B70; --pline:#E2CFB8; --pchip:#EADBC6; --pcard:#FFF8EE; }
+
+  .row { display:flex; align-items:center; gap:10px; } .sp { flex:1; }
+  .bar { display:flex; align-items:center; gap:6px; padding:2px 0 12px; }
+  .bar .t { flex:1; font-weight:900; font-size:28px; letter-spacing:-.4px; }
+  .ib { width:36px; height:36px; border-radius:12px; display:grid; place-items:center; color:var(--pink2); cursor:pointer; flex-shrink:0; font-size:18px; }
+  .ib:hover { background:rgba(127,127,127,.12); }
+  .note { font-size:12px; color:var(--pink2); } .note3 { font-size:11px; color:var(--pink3); }
+  .h2 { font-size:17px; font-weight:800; margin:20px 0 10px; display:flex; align-items:center; gap:8px; }
+  .h2 i { font-style:normal; font-size:12px; color:var(--pink3); font-weight:600; }
+  .h2 .more { margin-left:auto; font-size:12px; font-weight:600; color:var(--pacc); cursor:pointer; }
+  .chips { display:flex; gap:7px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
+  .chips::-webkit-scrollbar { display:none; }
+  .chip { border:none; background:var(--pchip); color:var(--pink); border-radius:99px; padding:6px 12px; font-size:12.5px; cursor:pointer; white-space:nowrap; }
+  .chip.on { background:var(--pink); color:var(--pbg); font-weight:700; }
+  .hscroll { display:flex; gap:12px; overflow-x:auto; scrollbar-width:none; margin:0 -16px; padding:0 16px 6px; }
+  .hscroll::-webkit-scrollbar { display:none; }
+  .search { width:100%; border:none; border-radius:12px; background:var(--pchip); color:var(--pink); padding:10px 12px; font-size:14px; outline:none; margin-bottom:12px; }
+  .empty { text-align:center; color:var(--pink3); font-size:13px; padding:28px 10px; border:1.5px dashed var(--pline); border-radius:14px; }
+  .btn { display:block; width:100%; border:none; border-radius:14px; padding:12px; font-size:15px; font-weight:800; background:var(--pacc); color:#fff; cursor:pointer; text-align:center; margin-top:10px; }
+  .btn.ghost { background:var(--pchip); color:var(--pink); font-weight:700; }
+  .v5 .btn, .v2 .sheet .btn { color:#1a1208; }
+  .pbar { height:5px; border-radius:9px; background:rgba(127,127,127,.25); overflow:hidden; }
+  .pbar b { display:block; height:100%; background:var(--pacc); border-radius:9px; }
+
+  /* 封面 */
+  .cv { position:relative; aspect-ratio:2/3; border-radius:3px 6px 6px 3px; overflow:hidden; background:var(--c); box-shadow:0 6px 14px rgba(0,0,0,.25); flex-shrink:0; }
+  .cv span { position:absolute; inset:0; padding:9px 8px; color:#fff; font-weight:800; font-size:12px; line-height:1.3; display:flex; flex-direction:column; justify-content:space-between; text-shadow:0 1px 2px rgba(0,0,0,.4); }
+  .cv span small { font-weight:500; font-size:9.5px; opacity:.85; }
+  .cv img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .cv::after { content:""; position:absolute; inset:0 auto 0 0; width:7px; background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(255,255,255,.12),transparent); pointer-events:none; }
+
+  /* 底部導覽 */
+  .nav { position:absolute; left:0; right:0; bottom:0; z-index:50; }
+  .tabbar { display:flex; background:rgba(249,249,251,.92); backdrop-filter:blur(14px); border-top:1px solid var(--pline); padding:7px 0 26px; }
+  .tabbar div { flex:1; text-align:center; font-size:10.5px; color:var(--pink3); cursor:pointer; }
+  .tabbar div b { display:block; font-size:21px; line-height:1.2; font-weight:400; filter:grayscale(1); opacity:.6; }
+  .tabbar div.on { color:var(--pacc); } .tabbar div.on b { filter:none; opacity:1; }
+  .capsule { position:absolute; bottom:24px; left:50%; transform:translateX(-50%); display:flex; gap:4px; padding:5px; border-radius:99px; background:rgba(40,40,48,.62); backdrop-filter:blur(18px); border:1px solid rgba(255,255,255,.14); box-shadow:0 10px 30px rgba(0,0,0,.35); }
+  .capsule div { padding:8px 15px; border-radius:99px; font-size:13px; color:rgba(255,255,255,.75); cursor:pointer; white-space:nowrap; }
+  .capsule div.on { background:rgba(255,255,255,.92); color:#111; font-weight:800; }
+  .v4 .capsule { background:rgba(255,251,242,.8); border-color:var(--pline); } .v4 .capsule div { color:var(--pink2); } .v4 .capsule div.on { background:var(--pink); color:#FFFBF2; }
+  .fab { position:absolute; right:20px; bottom:90px; width:54px; height:54px; border-radius:50%; background:var(--pacc); color:#fff; font-size:28px; display:grid; place-items:center; cursor:pointer; box-shadow:0 10px 24px rgba(0,0,0,.4); z-index:51; }
+
+  /* 底部抽屜 */
+  .ov { position:absolute; inset:0; z-index:70; background:rgba(0,0,0,.45); display:none; align-items:flex-end; }
+  .ov.show { display:flex; }
+  .sheet { width:100%; max-height:90%; overflow-y:auto; background:var(--psheet); color:var(--pink); border-radius:22px 22px 0 0; padding:10px 18px 36px; scrollbar-width:none; animation:up .25s ease; }
+  .ov.full .sheet { max-height:100%; height:100%; border-radius:0; padding-top:46px; animation:pull .35s ease; }
+  @keyframes up { from { transform:translateY(40px); opacity:0 } }
+  @keyframes pull { from { transform:scale(.6) translateY(80px); opacity:0 } }
+  .grab { width:40px; height:5px; border-radius:9px; background:var(--pline); margin:0 auto 10px; }
+  .shh { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+  .shh b { flex:1; text-align:center; font-size:15px; }
+  .shh button { border:none; background:none; color:var(--pacc); font-size:14px; cursor:pointer; padding:4px 2px; min-width:44px; }
+  .shh button.del { color:#E5484D; }
+  .dtop { display:flex; gap:14px; align-items:flex-end; }
+  .dtop .cv { width:112px; }
+  .dt-t { font-size:20px; font-weight:900; line-height:1.25; }
+  .stars { font-size:20px; letter-spacing:2px; margin-top:6px; color:#F5B83D; cursor:pointer; user-select:none; }
+  .stars s { text-decoration:none; color:var(--pline); }
+  .seg { display:flex; background:var(--pchip); border-radius:12px; padding:3px; margin:16px 0 6px; }
+  .seg button { flex:1; border:none; background:none; color:var(--pink2); padding:8px 4px; border-radius:9px; font-size:13.5px; cursor:pointer; }
+  .seg button.on { background:var(--pcard); color:var(--pink); font-weight:800; box-shadow:0 1px 4px rgba(0,0,0,.18); }
+  .fld { margin-top:12px; }
+  .fld label { display:block; font-size:12px; color:var(--pink2); margin-bottom:4px; }
+  .fld input[type=date], .fld textarea, .fld input[type=text] { width:100%; border:1px solid var(--pline); background:var(--pcard); color:var(--pink); border-radius:11px; padding:9px 11px; font:inherit; color-scheme:light dark; }
+  .fld textarea { min-height:70px; resize:vertical; }
+  .fld input[type=range] { width:100%; accent-color:var(--pacc); }
+  .dm { display:flex; gap:3px; margin-bottom:5px; }
+  .dm button { flex:1; border:none; border-radius:7px; padding:4px 0; font-size:10.5px; background:var(--pchip); color:var(--pink2); cursor:pointer; white-space:nowrap; }
+  .dm button.on { background:var(--pacc); color:#fff; font-weight:800; }
+  .v5 .dm button.on { color:#1a1208; }
+  .unk { border:1px dashed var(--pline); border-radius:11px; padding:9px 11px; color:var(--pink3); text-align:center; }
+  .fld input[type=number] { width:100%; border:1px solid var(--pline); background:var(--pcard); color:var(--pink); border-radius:11px; padding:9px 11px; font:inherit; }
+  .dates { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .dur { margin-top:10px; padding:10px 12px; border-radius:12px; background:var(--pchip); font-size:13px; }
+  .dur b { font-size:17px; }
+  .res { display:flex; gap:11px; align-items:center; padding:8px 0; border-bottom:1px solid var(--pline); cursor:pointer; }
+  .res .cv { width:44px; } .res .cv span { font-size:7px; padding:4px; }
+  .res .add { margin-left:auto; color:var(--pacc); font-weight:800; font-size:13px; }
+  .hint { font-size:11.5px; color:var(--pink3); margin-top:8px; }
+  label.btn input { display:none; }
+
+  /* V1 主流格狀 */
+  .seg1 { display:flex; background:var(--pchip); border-radius:10px; padding:2px; margin-bottom:12px; }
+  .seg1 button { flex:1; border:none; background:none; padding:7px 2px; font-size:13px; color:var(--pink); border-radius:8px; cursor:pointer; }
+  .seg1 button i { font-style:normal; color:var(--pink3); font-size:11px; }
+  .seg1 button.on { background:#fff; font-weight:700; box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:16px 12px; }
+  .gi { cursor:pointer; position:relative; }
+  .gi .gt { font-size:12.5px; font-weight:700; margin-top:7px; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .gi .gm { font-size:10.5px; color:var(--pink3); margin-top:2px; }
+  .gi .pbar { margin-top:5px; height:4px; }
+  .badge { position:absolute; top:6px; right:6px; font-size:10px; font-weight:800; padding:1px 6px; border-radius:6px; background:rgba(0,0,0,.6); color:#fff; z-index:2; }
+  .statcard { background:var(--pcard); border-radius:16px; padding:16px; margin-bottom:12px; }
+  .ring { width:120px; height:120px; border-radius:50%; display:grid; place-items:center; flex-shrink:0; }
+  .ring div { width:96px; height:96px; border-radius:50%; background:var(--pcard); display:grid; place-items:center; text-align:center; line-height:1.1; }
+  .ring b { font-size:30px; font-weight:900; }
+  .mbars { display:flex; align-items:flex-end; gap:5px; height:110px; margin-top:8px; }
+  .mbars div { flex:1; text-align:center; font-size:9.5px; color:var(--pink3); display:flex; flex-direction:column; justify-content:flex-end; height:100%; }
+  .mbars div b { display:block; background:var(--pacc); border-radius:5px 5px 2px 2px; margin-bottom:3px; min-height:2px; color:#fff; font-size:9px; }
+  .kv { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .kv div { background:var(--pcard); border-radius:14px; padding:12px; }
+  .kv b { display:block; font-size:20px; }
+
+  /* V2 木頭書櫃 */
+  .wood-h { font-family:"Songti TC","Noto Serif TC",serif; }
+  .shelf { margin:6px -16px 20px; }
+  .slabel { padding:0 18px 6px; font-size:13px; color:var(--pink2); font-weight:700; letter-spacing:1px; display:flex; gap:6px; }
+  .slabel i { font-style:normal; color:var(--pink3); font-weight:500; }
+  .srow { display:flex; align-items:flex-end; gap:9px; overflow-x:auto; scrollbar-width:none; padding:14px 18px 0; min-height:140px; background:linear-gradient(#20150E,#2E1F15); box-shadow:inset 0 12px 18px rgba(0,0,0,.45); }
+  .srow::-webkit-scrollbar { display:none; }
+  .plank { height:16px; background:linear-gradient(#9A6A42,#6E4628 60%,#4A2E19); box-shadow:0 8px 14px rgba(0,0,0,.5); position:relative; }
+  .plank::before { content:""; position:absolute; inset:0; background:repeating-linear-gradient(90deg,transparent 0 60px,rgba(0,0,0,.08) 60px 62px,transparent 62px 140px); }
+  .sb { width:74px; flex-shrink:0; position:relative; cursor:pointer; transition:transform .2s; }
+  .sb:hover { transform:translateY(-6px); }
+  .ribbon { position:absolute; bottom:-15px; right:6px; background:#B43A2E; color:#FBE9D6; font-size:9px; font-weight:800; padding:1px 4px 3px; z-index:3; clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%); }
+  .bmk { position:absolute; top:-8px; left:8px; width:12px; background:#E8B96A; z-index:3; clip-path:polygon(0 0,100% 0,100% 100%,50% 85%,0 100%); }
+  .spine { flex-shrink:0; border-radius:3px 3px 1px 1px; background:var(--c); color:#fff; writing-mode:vertical-rl; font-size:11.5px; font-weight:800; padding:8px 0; display:flex; align-items:center; justify-content:space-between; cursor:pointer; box-shadow:inset -3px 0 6px rgba(0,0,0,.3), inset 2px 0 3px rgba(255,255,255,.15); text-shadow:0 1px 2px rgba(0,0,0,.5); overflow:hidden; transition:transform .2s; }
+  .spine:hover { transform:translateY(-8px); }
+  .spine small { font-size:9px; opacity:.8; font-weight:500; }
+  .slot { width:60px; height:96px; flex-shrink:0; border:2px dashed rgba(232,185,106,.4); border-radius:6px; display:grid; place-items:center; color:var(--pacc); font-size:24px; cursor:pointer; margin-bottom:2px; }
+  .card-lib { background:#F3E6C9; color:#3A2A1C; border-radius:4px; padding:16px 14px; font-family:"Courier New","Microsoft JhengHei",monospace; box-shadow:0 10px 24px rgba(0,0,0,.4); background-image:repeating-linear-gradient(transparent 0 27px,rgba(70,110,170,.3) 27px 28px); }
+  .card-lib h3 { margin:0 0 2px; text-align:center; letter-spacing:4px; color:#8B2A1F; }
+  .card-lib table { width:100%; border-collapse:collapse; font-size:11.5px; }
+  .card-lib td, .card-lib th { padding:5px 3px; border-right:1px solid rgba(180,60,40,.35); height:28px; vertical-align:bottom; }
+  .card-lib td:last-child, .card-lib th:last-child { border-right:none; }
+  .card-lib tr { cursor:pointer; } .card-lib tbody tr:hover { background:rgba(180,60,40,.08); }
+  .stamp { display:inline-block; color:#9E2B20; border:1.5px solid #9E2B20; border-radius:3px; padding:0 3px; transform:rotate(-6deg); font-weight:800; font-size:10.5px; }
+  .stamp.blue { color:#2E5CA0; border-color:#2E5CA0; }
+
+  /* V3 時間軸 */
+  .seg3 { display:flex; gap:4px; background:var(--pchip); padding:3px; border-radius:12px; margin-bottom:14px; }
+  .seg3 button { flex:1; border:none; background:none; color:var(--pink2); border-radius:9px; padding:7px; font-size:13px; cursor:pointer; }
+  .seg3 button.on { background:var(--pacc); color:#0E1424; font-weight:800; }
+  .gantt { background:var(--pcard); border-radius:16px; padding:12px 10px 10px; position:relative; }
+  .gaxis { display:flex; margin-left:92px; font-size:9.5px; color:var(--pink3); }
+  .gaxis span { flex:1; border-left:1px solid var(--pline); padding-left:2px; }
+  .grow { display:flex; align-items:center; height:34px; cursor:pointer; }
+  .grow:hover { background:rgba(255,255,255,.04); }
+  .glab { width:92px; display:flex; gap:6px; align-items:center; font-size:11px; padding-right:6px; }
+  .glab .cv { width:20px; border-radius:2px; } .glab .cv span { display:none; }
+  .glab div { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .gtrack { flex:1; position:relative; height:100%; background:repeating-linear-gradient(90deg,transparent 0 calc(100%/12 - 1px),var(--pline) calc(100%/12 - 1px) calc(100%/12)); }
+  .gb { position:absolute; top:9px; height:16px; border-radius:6px; background:var(--c); min-width:6px; box-shadow:0 2px 6px rgba(0,0,0,.4); }
+  .gb.live { background:repeating-linear-gradient(-45deg,var(--c) 0 6px,color-mix(in srgb,var(--c) 70%,#fff) 6px 12px); background-size:17px 17px; animation:flow 1s linear infinite; }
+  @keyframes flow { to { background-position:17px 0 } }
+  .today { position:absolute; top:22px; bottom:8px; width:2px; background:#FF6B6B; z-index:2; }
+  .today::before { content:"今天"; position:absolute; top:-14px; left:-11px; white-space:nowrap; font-size:9px; color:#FF6B6B; font-weight:800; }
+  .logm { font-size:12px; color:var(--pink3); margin:16px 0 6px; font-weight:700; }
+  .logi { display:flex; gap:10px; align-items:center; padding:7px 0; cursor:pointer; }
+  .logi .dot { width:30px; text-align:right; font-size:12px; color:var(--pink2); flex-shrink:0; }
+  .logi .cv { width:30px; } .logi .cv span { display:none; }
+  .logi .ev { font-size:13px; } .logi .ev em { font-style:normal; font-size:11px; padding:1px 6px; border-radius:6px; margin-right:5px; }
+  .ev .s { background:rgba(126,166,255,.18); color:#9DB9FF; } .ev .e { background:rgba(95,224,141,.18); color:#7BE6A0; }
+  .cal { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; }
+  .cal .wd { text-align:center; font-size:10.5px; color:var(--pink3); padding:3px 0; }
+  .cal .d { min-height:62px; border-radius:8px; background:var(--pcard); padding:3px; position:relative; font-size:10.5px; color:var(--pink2); overflow:hidden; }
+  .cal .d.fut { opacity:.35; } .cal .d.tod { outline:1.5px solid #FF6B6B; }
+  .cal .d .ln { height:4px; border-radius:3px; margin-top:2px; }
+  .cal .d .cv { width:22px; position:absolute; right:3px; bottom:3px; border-radius:2px; cursor:pointer; } .cal .d .cv span { display:none; }
+  .mnav { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; font-weight:800; font-size:16px; }
+  .mnav button { border:none; background:var(--pchip); color:var(--pink); width:34px; height:34px; border-radius:10px; cursor:pointer; font-size:15px; }
+  .want { display:flex; gap:12px; align-items:center; background:var(--pcard); border-radius:14px; padding:10px; margin-bottom:8px; }
+  .want .no { font-size:22px; font-weight:900; color:var(--pacc); width:24px; text-align:center; }
+  .want .cv { width:46px; } .want .cv span { font-size:7px; padding:4px; }
+  .want .mv { display:flex; flex-direction:column; gap:2px; }
+  .want .mv button, .sbtn { border:none; background:var(--pchip); color:var(--pink); border-radius:8px; padding:4px 8px; font-size:11px; cursor:pointer; }
+  .sbtn.pri { background:var(--pacc); color:#0E1424; font-weight:800; }
+
+  /* V4 年度回顧 */
+  .hero4 { border-radius:22px; padding:18px; background:linear-gradient(140deg,#C2552D,#E39A3B 70%,#F2C56B); color:#FFF8EC; position:relative; overflow:hidden; }
+  .hero4 .big { font-size:64px; font-weight:900; line-height:1; letter-spacing:-2px; }
+  .hero4 .goal { height:8px; border-radius:9px; background:rgba(255,255,255,.3); margin-top:12px; overflow:hidden; }
+  .hero4 .goal b { display:block; height:100%; background:#fff; border-radius:9px; }
+  .hero4 .yr { display:flex; align-items:center; gap:10px; font-weight:800; font-size:15px; }
+  .hero4 .yr button { border:none; background:rgba(255,255,255,.2); color:#fff; border-radius:8px; width:28px; height:28px; cursor:pointer; }
+  .months { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; }
+  .mon { background:var(--pcard); border:1px solid var(--pline); border-radius:12px; padding:6px 5px 7px; min-height:92px; }
+  .mon .mh { font-size:10.5px; color:var(--pink3); font-weight:800; margin-bottom:4px; }
+  .mon .stk { display:flex; flex-wrap:wrap; gap:3px; }
+  .mon .cv { width:22px; border-radius:2px; cursor:pointer; box-shadow:0 2px 4px rgba(0,0,0,.2); } .mon .cv span { display:none; }
+  .fact { display:flex; gap:12px; align-items:center; background:var(--pcard); border:1px solid var(--pline); border-radius:14px; padding:10px 12px; margin-bottom:8px; cursor:pointer; }
+  .fact .cv { width:40px; } .fact .cv span { font-size:6px; padding:3px; }
+  .fact .lab { font-size:11px; color:var(--pacc); font-weight:800; }
+  .lrow { display:flex; gap:12px; padding:10px 0; border-bottom:1px solid var(--pline); cursor:pointer; align-items:center; }
+  .lrow .cv { width:48px; } .lrow .cv span { font-size:7px; padding:4px; }
+  .st5 { color:#F5B83D; font-size:11px; letter-spacing:1px; }
+
+  /* V5 封面流 */
+  .flow { position:relative; height:330px; perspective:900px; margin:6px -16px 0; }
+  .fi { position:absolute; left:50%; top:10px; width:190px; transition:transform .45s cubic-bezier(.2,.8,.2,1), opacity .45s; cursor:pointer; }
+  .fi .cv { width:100%; box-shadow:0 26px 50px rgba(0,0,0,.6); }
+  .refl { height:50px; margin-top:4px; opacity:.18; transform:scaleY(-1); overflow:hidden; filter:blur(1px); -webkit-mask-image:linear-gradient(transparent,#000); mask-image:linear-gradient(transparent,#000); }
+  .refl .cv { box-shadow:none; }
+  .now { text-align:center; margin-top:4px; }
+  .now .tt { font-size:22px; font-weight:900; }
+  .now .pbar { margin:12px 30px 6px; height:6px; }
+  .acts { display:flex; gap:10px; margin-top:14px; }
+  .acts button { flex:1; border:none; border-radius:14px; padding:11px; font-weight:800; font-size:14px; cursor:pointer; background:var(--pchip); color:var(--pink); }
+  .acts button.go { background:var(--pacc); color:#1a1208; }
+  .tile { width:96px; flex-shrink:0; cursor:pointer; }
+  .tile .cv { width:100%; }
+  .tile .tn { font-size:11.5px; margin-top:6px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mosaic { display:grid; grid-template-columns:repeat(3,1fr); gap:2px; margin:0 -16px; }
+  .mz { position:relative; cursor:pointer; }
+  .mz .cv { border-radius:0; box-shadow:none; }
+  .mz .ov5 { position:absolute; inset:auto 0 0 0; padding:24px 6px 5px; background:linear-gradient(transparent,rgba(0,0,0,.85)); font-size:10.5px; color:#fff; z-index:2; }
+  .mz.want .cv { filter:grayscale(.85) brightness(.6); }
+  .mz .tagw { position:absolute; top:5px; left:5px; z-index:2; font-size:10px; background:rgba(0,0,0,.65); color:#FFD27A; padding:1px 6px; border-radius:6px; font-weight:800; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>📚 書櫃：想讀、讀過、起訖日期（五種設計）</h1>
+  <p class="lead">
+    每一版都有同樣的功能：<b>封面圖</b>、<b>想讀／閱讀中／已讀</b>三種狀態、<b>開始讀＆讀完的日期</b>（自動算花了幾天；每個日期都能選「確切日期／大概年份／不記得」，以前讀的書也記得進來）、
+    評分、心得摘句、<b>新增書（搜尋自動帶封面，或自己拍封面上傳）</b>。各版只差在排版跟「首頁先看到什麼」。
+    五版共用同一份資料：在第 1 版加一本書、改日期，切到其他版也看得到。點任何一本書都能改狀態跟日期。
+    封面是從 Open Library 依 ISBN 抓的真圖（英文版封面），抓不到時會顯示書名色塊。
+  </p>
+  <div class="vtabs" id="vtabs"></div>
+  <div class="stage">
+    <div class="phone" id="phone">
+      <div class="glow" id="glow"></div>
+      <div class="status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+      <div class="screen" id="scr"></div>
+      <div class="nav" id="nav"></div>
+      <div class="ov" id="ov" onclick="if(event.target===this)closeSheet()"><div class="sheet" id="sheet"></div></div>
+      <div class="home-ind"></div>
+    </div>
+    <div class="notes" id="notes"></div>
+  </div>
+</div>
+
+<script>
+const TODAY = '2026-12-08';
+const D = s => new Date(s + 'T00:00:00');
+const days = (a, b) => Math.round((D(b) - D(a)) / 864e5) + 1;
+/* 日期三種寫法：'2026-03-14' 確切日期／'2019' 只記得年份／'?' 不記得 */
+const full = s => !!s && s.length === 10;
+const md = s => !s || s === '?' ? '?' : s.length === 4 ? s : (D(s).getMonth() + 1) + '/' + D(s).getDate();
+const ymd = s => { if (!s || s === '?') return '?'; if (s.length === 4) return '約 ' + s + ' 年'; const d = D(s); return (d.getFullYear() === 2026 ? '' : d.getFullYear() + '/') + (d.getMonth() + 1) + '/' + d.getDate(); };
+const ek = s => !s || s === '?' ? '0000' : s.length === 4 ? s + '-00-00' : s;
+const dur = b => { const e = b.s === 'done' ? b.en : TODAY; return full(b.st) && full(e) ? days(b.st, e) : null; };
+const dtxt = b => { const d = dur(b); return d == null ? '天數不明' : (b.s === 'reading' ? '第 ' + d + ' 天' : d + ' 天'); };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+let books = [
+  { id: 1, t: '原子習慣', a: 'James Clear', i: '9780735211292', s: 'done', st: '2026-01-03', en: '2026-01-19', r: 5, p: 320, c: '#C9A85A', tag: '自我成長', note: '每天進步 1%，一年後是 37 倍。' },
+  { id: 2, t: '人類大歷史', a: 'Yuval Noah Harari', i: '9780062316097', s: 'done', st: '2026-02-02', en: '2026-03-10', r: 4, p: 464, c: '#C94F3D', tag: '歷史' },
+  { id: 3, t: '小王子', a: 'Antoine de Saint-Exupéry', i: '9780156012195', s: 'done', st: '2026-03-12', en: '2026-03-14', r: 5, p: 96, c: '#4D7CC2', tag: '小說', note: '真正重要的東西，用眼睛是看不見的。' },
+  { id: 4, t: '快思慢想', a: 'Daniel Kahneman', i: '9780374533557', s: 'done', st: '2026-03-20', en: '2026-05-02', r: 4, p: 499, c: '#D9A62E', tag: '心理' },
+  { id: 5, t: '致富心態', a: 'Morgan Housel', i: '9780857197689', s: 'done', st: '2026-05-05', en: '2026-05-18', r: 5, p: 256, c: '#2F6E5A', tag: '理財' },
+  { id: 6, t: '挪威的森林', a: '村上春樹', i: '9780375704024', s: 'done', st: '2026-06-01', en: '2026-06-20', r: 4, p: 296, c: '#3E7C3A', tag: '小說' },
+  { id: 7, t: '極限返航', a: 'Andy Weir', i: '9780593135204', s: 'done', st: '2026-07-04', en: '2026-07-21', r: 5, p: 496, c: '#1E2A4A', tag: '科幻' },
+  { id: 8, t: '午夜圖書館', a: 'Matt Haig', i: '9780525559474', s: 'done', st: '2026-08-09', en: '2026-08-23', r: 4, p: 304, c: '#1B3557', tag: '小說' },
+  { id: 9, t: '1984', a: 'George Orwell', i: '9780451524935', s: 'done', st: '2026-09-01', en: '2026-09-25', r: 4, p: 328, c: '#B23A2E', tag: '小說' },
+  { id: 10, t: '哈利波特：神秘的魔法石', a: 'J.K. Rowling', i: '9780590353427', s: 'done', st: '2026-10-03', en: '2026-10-12', r: 5, p: 309, c: '#7A3B8F', tag: '奇幻' },
+  { id: 11, t: '梅岡城故事', a: 'Harper Lee', i: '9780061120084', s: 'done', st: '2025-10-02', en: '2025-11-08', r: 4, p: 336, c: '#6B4E2E', tag: '小說' },
+  { id: 19, t: '解憂雜貨店', a: '東野圭吾', s: 'done', st: '?', en: '2019', r: 5, p: 384, c: '#8C5A3C', tag: '小說', note: '大學時讀的，只記得是 2019 年。' },
+  { id: 20, t: '傲慢與偏見', a: 'Jane Austen', s: 'done', st: '?', en: '?', r: 4, p: 432, c: '#7D4E6B', tag: '小說', note: '高中讀的，日期完全不記得。' },
+  { id: 12, t: '麥田捕手', a: 'J.D. Salinger', i: '9780316769488', s: 'done', st: '2025-11-15', en: '2025-12-01', r: 3, p: 277, c: '#C8462F', tag: '小說' },
+  { id: 13, t: '沙丘', a: 'Frank Herbert', i: '9780441172719', s: 'reading', st: '2026-10-20', pg: 62, p: 896, c: '#C98A3B', tag: '科幻' },
+  { id: 14, t: '三體', a: '劉慈欣', i: '9780765382030', s: 'reading', st: '2026-11-18', pg: 35, p: 400, c: '#22344A', tag: '科幻' },
+  { id: 15, t: '海邊的卡夫卡', a: '村上春樹', i: '9781400079278', s: 'reading', st: '2026-12-01', pg: 12, p: 480, c: '#4A8BA8', tag: '小說' },
+  { id: 16, t: '呼喚奇蹟的光', a: 'Anthony Doerr', i: '9781501173219', s: 'want', p: 544, c: '#2F5D7C', tag: '小說' },
+  { id: 17, t: '大亨小傳', a: 'F. Scott Fitzgerald', i: '9780743273565', s: 'want', p: 180, c: '#16264A', tag: '小說' },
+  { id: 18, t: '精實創業', a: 'Eric Ries', i: '9780307887894', s: 'want', p: 336, c: '#2A7FC1', tag: '商業' },
+];
+const catalog = [
+  { t: '移動迷宮', a: 'James Dashner', i: '9780385737951', p: 375, c: '#3F5D3A', tag: '小說' },
+  { t: '被討厭的勇氣', a: '岸見一郎、古賀史健', p: 336, c: '#3B8F8A', tag: '心理' },
+  { t: '蛤蟆先生去看心理師', a: 'Robert de Board', p: 224, c: '#7FA64A', tag: '心理' },
+  { t: '底層邏輯', a: '劉潤', p: 320, c: '#9C3B3B', tag: '商業' },
+];
+let nextId = 100;
+const goal = { 2026: 20, 2025: 12 };
+const byId = id => books.find(b => b.id === id);
+const doneIn = y => books.filter(b => b.s === 'done' && b.en && b.en.startsWith(String(y))).sort((a, b) => ek(a.en) < ek(b.en) ? 1 : -1);
+const doneUnknown = () => books.filter(b => b.s === 'done' && (!b.en || b.en === '?'));
+const doneYears = () => [...new Set(books.filter(b => b.s === 'done' && b.en && b.en !== '?').map(b => b.en.slice(0, 4)))].sort().reverse();
+const reading = () => books.filter(b => b.s === 'reading').sort((a, b) => a.st < b.st ? 1 : -1);
+const wants = () => books.filter(b => b.s === 'want');
+const done = () => books.filter(b => b.s === 'done').sort((a, b) => ek(a.en) < ek(b.en) ? 1 : -1);
+const SL = { want: '想讀', reading: '閱讀中', done: '已讀' };
+
+function cover(b, cls = '') {
+  const src = b.img || (b.i ? `https://covers.openlibrary.org/b/isbn/${b.i}-M.jpg?default=false` : '');
+  return `<div class="cv ${cls}" style="--c:${b.c || '#666'}"><span>${esc(b.t)}<small>${esc(b.a)}</small></span>${src ? `<img src="${src}" loading="lazy" alt="" onerror="this.remove()">` : ''}</div>`;
+}
+function span(b) {
+  if (b.s === 'want') return '想讀';
+  if (b.s === 'reading') return full(b.st) ? `${ymd(b.st)} 開始・${dtxt(b)}` : `開始：${ymd(b.st)}・閱讀中`;
+  const d = dur(b);
+  return `${ymd(b.st)}–${ymd(b.en)}${d == null ? '' : '・' + d + ' 天'}`;
+}
+const stars = r => '★'.repeat(r || 0) + '<s>' + '★'.repeat(5 - (r || 0)) + '</s>';
+
+/* ---------- 狀態 ---------- */
+let V = 1;
+const sub = { 1: 'shelf', 2: 'shelf', 3: 'line', 4: 'year', 5: 'home' };
+let f1 = 'all', sort1 = 'recent', q1 = '', s1 = false;
+let spine2 = false;
+let y3 = 2026, m3 = '2026-12';
+let y4 = 2026, f4 = 'all';
+let i5 = 0, f5 = 'all';
+
+/* ---------- V1 主流格狀 ---------- */
+function v1() {
+  if (sub[1] === 'stats') return v1stats();
+  const q = q1.trim().toLowerCase();
+  const match = b => !q || (b.t + b.a).toLowerCase().includes(q);
+  const srt = arr => arr.slice().sort((a, b) => sort1 === 'rate' ? (b.r || 0) - (a.r || 0) : sort1 === 'title' ? a.t.localeCompare(b.t, 'zh-Hant') : ((b.en || b.st || '9') > (a.en || a.st || '9') ? 1 : -1));
+  const item = b => `<div class="gi" onclick="openBook(${b.id})">${cover(b)}${b.s === 'reading' ? `<div class="badge">${b.pg || 0}%</div>` : ''}
+    <div class="gt">${esc(b.t)}</div>
+    ${b.s === 'reading' ? `<div class="pbar"><b style="width:${b.pg || 0}%"></b></div><div class="gm">${dtxt(b)}</div>` : b.s === 'done' ? `<div class="gm" style="color:#F5B83D">${'★'.repeat(b.r || 0)}</div><div class="gm">${ymd(b.st)}–${ymd(b.en)}</div>` : `<div class="gm">${esc(b.a)}</div>`}</div>`;
+  const grid = arr => arr.length ? `<div class="grid3">${arr.map(item).join('')}</div>` : `<div class="empty">沒有書</div>`;
+  const cnt = k => k === 'all' ? books.length : books.filter(b => b.s === k).length;
+  let body = `<div class="bar"><div class="t">書櫃</div><div class="ib" onclick="s1=!s1;if(!s1)q1='';render()">🔍</div><div class="ib" style="color:var(--pacc);font-size:26px" onclick="openAdd()">＋</div></div>
+  ${s1 ? `<input class="search" data-k="q1" placeholder="搜尋書名、作者" value="${esc(q1)}" oninput="q1=this.value;render()">` : ''}
+  <div class="seg1">${[['all', '全部'], ['reading', '閱讀中'], ['want', '想讀'], ['done', '已讀']].map(([k, l]) => `<button class="${f1 === k ? 'on' : ''}" onclick="f1='${k}';render()">${l} <i>${cnt(k)}</i></button>`).join('')}</div>`;
+  if (f1 === 'all') {
+    const r = reading().filter(match), w = wants().filter(match), d = srt(done().filter(match));
+    body += `<div class="h2">閱讀中 <i>${r.length}</i><span class="more" onclick="f1='reading';render()">全部 ›</span></div>${grid(r)}
+      <div class="h2">想讀 <i>${w.length}</i><span class="more" onclick="f1='want';render()">全部 ›</span></div>${grid(w)}
+      <div class="h2">已讀 <i>${d.length}</i><span class="more" onclick="f1='done';render()">全部 ›</span></div>${grid(d.slice(0, 6))}`;
+  } else {
+    if (f1 === 'done') body += `<div class="chips" style="margin-bottom:12px">${[['recent', '最近讀完'], ['rate', '評分'], ['title', '書名']].map(([k, l]) => `<button class="chip ${sort1 === k ? 'on' : ''}" onclick="sort1='${k}';render()">${l}</button>`).join('')}</div>`;
+    body += grid(srt(books.filter(b => b.s === f1 && match(b))));
+  }
+  return { body, nav: tabbar1() };
+}
+function tabbar1() {
+  return `<div class="tabbar">${[['shelf', '📚', '書櫃'], ['stats', '📊', '統計']].map(([k, i, l]) => `<div class="${sub[1] === k ? 'on' : ''}" onclick="sub[1]='${k}';render()"><b>${i}</b>${l}</div>`).join('')}</div>`;
+}
+function v1stats() {
+  const d = doneIn(2026), g = goal[2026], pct = Math.min(100, d.length / g * 100);
+  const per = Array.from({ length: 12 }, (_, m) => d.filter(b => full(b.en) && D(b.en).getMonth() === m).length);
+  const dk = d.filter(b => dur(b) != null);
+  const mx = Math.max(1, ...per);
+  const pages = d.reduce((s, b) => s + (b.p || 0), 0);
+  const avg = dk.length ? Math.round(dk.reduce((s, b) => s + dur(b), 0) / dk.length) : 0;
+  const fast = dk.slice().sort((a, b) => dur(a) - dur(b))[0];
+  return { body: `<div class="bar"><div class="t">統計</div></div>
+    <div class="statcard row" style="gap:16px">
+      <div class="ring" style="background:conic-gradient(var(--pacc) ${pct}%,var(--pchip) 0)"><div><div><b>${d.length}</b><br><span class="note3">/ ${g} 本</span></div></div></div>
+      <div><div style="font-weight:800;font-size:16px">2026 閱讀挑戰</div><div class="note">還差 ${Math.max(0, g - d.length)} 本，照現在速度年底能讀完 ${Math.round(d.length / (D(TODAY).getMonth() + 1) * 12)} 本</div>
+      <button class="sbtn" style="margin-top:8px" onclick="const v=prompt('2026 目標幾本？',goal[2026]);if(v>0){goal[2026]=+v;render()}">改目標</button></div>
+    </div>
+    <div class="statcard"><div style="font-weight:800">每月讀完</div>
+      <div class="mbars">${per.map((n, m) => `<div><b style="height:${n / mx * 85}%">${n || ''}</b>${m + 1}月</div>`).join('')}</div></div>
+    <div class="kv"><div><span class="note">總頁數</span><b>${pages.toLocaleString()}</b></div><div><span class="note">平均一本</span><b>${avg} 天</b><span class="note3">${d.length - dk.length ? `${d.length - dk.length} 本日期不完整，沒算進來` : ''}</span></div>
+      <div><span class="note">閱讀中</span><b>${reading().length} 本</b></div><div><span class="note">想讀清單</span><b>${wants().length} 本</b></div></div>
+    ${fast ? `<div class="statcard row" style="margin-top:12px;cursor:pointer" onclick="openBook(${fast.id})"><div style="width:44px">${cover(fast)}</div><div><div class="note">最快讀完</div><b>${esc(fast.t)}</b><div class="note3">${span(fast)}</div></div></div>` : ''}`, nav: tabbar1() };
+}
+
+/* ---------- V2 木頭書櫃 ---------- */
+function v2() {
+  if (sub[2] === 'card') return v2card();
+  const shelves = [['閱讀中', reading(), 'reading'], ['想讀', wants(), 'want'], ...doneYears().map(y => [y + ' 讀完', doneIn(y), 'done']), ['年份不記得', doneUnknown(), 'done']].filter(x => x[1].length || x[2] !== 'done' || x[0].startsWith('2026'));
+  const one = b => spine2
+    ? `<div class="spine" style="--c:${b.c};height:${Math.min(132, 96 + (b.p || 300) / 22)}px;width:${Math.max(24, Math.min(44, (b.p || 300) / 13))}px" onclick="openBook(${b.id})">${esc(b.t)}<small>${b.s === 'done' ? md(b.en) : b.s === 'reading' ? (b.pg || 0) + '%' : ''}</small></div>`
+    : `<div class="sb" onclick="openBook(${b.id})">${b.s === 'reading' ? `<div class="bmk" style="height:${18 + (b.pg || 0) / 3}px"></div>` : ''}${cover(b)}${b.s === 'done' ? `<div class="ribbon">${md(b.en)}</div>` : ''}</div>`;
+  const body = `<div class="bar"><div class="t wood-h">我的書櫃</div><div class="ib" style="color:var(--pacc);font-size:26px" onclick="openAdd()">＋</div></div>
+    <div class="chips" style="margin-bottom:10px"><button class="chip ${!spine2 ? 'on' : ''}" onclick="spine2=false;render()">封面朝外</button><button class="chip ${spine2 ? 'on' : ''}" onclick="spine2=true;render()">書脊朝外</button>
+    <span class="note3" style="align-self:center;margin-left:6px">${spine2 ? '書越厚書脊越寬' : '紅緞帶＝讀完那天・金書籤＝讀到哪'}</span></div>
+    ${shelves.map(([n, arr, st]) => `<div class="shelf"><div class="slabel">${n}<i>${arr.length} 本</i></div>
+      <div class="srow" style="${spine2 ? 'gap:3px;padding-bottom:0' : 'padding-bottom:0'}">${arr.map(one).join('')}${st !== 'done' || n.startsWith('2026') || n.startsWith('年份') ? `<div class="slot" title="放一本上去" onclick="openAdd('${st}')">＋</div>` : ''}</div>
+      <div class="plank"></div></div>`).join('')}`;
+  return { body, nav: cap2() };
+}
+function cap2() { return `<div class="capsule">${[['shelf', '🪵 書櫃'], ['card', '🗂 借閱卡']].map(([k, l]) => `<div class="${sub[2] === k ? 'on' : ''}" onclick="sub[2]='${k}';render()">${l}</div>`).join('')}</div>`; }
+function v2card() {
+  const rows = books.filter(b => b.s !== 'want').sort((a, b) => ek(a.st === '?' ? a.en : a.st) < ek(b.st === '?' ? b.en : b.st) ? 1 : -1);
+  return { body: `<div class="bar"><div class="t wood-h">借閱卡</div></div>
+    <p class="note" style="margin-top:-6px">像圖書館書背後那張卡：借出＝開始讀、歸還＝讀完。點一行可以改日期。</p>
+    <div class="card-lib"><h3>讀 書 卡</h3><div style="text-align:center;font-size:10px;margin-bottom:8px">LUME PRIVATE LIBRARY</div>
+    <table><thead><tr><th style="text-align:left">書名</th><th>借出</th><th>歸還</th><th>天</th></tr></thead><tbody>
+    ${rows.map(b => `<tr onclick="openBook(${b.id})"><td>${esc(b.t)}</td><td style="text-align:center"><span class="stamp blue">${ymd(b.st)}</span></td><td style="text-align:center">${b.en ? `<span class="stamp">${ymd(b.en)}</span>` : '<span style="opacity:.5">讀中</span>'}</td><td style="text-align:center">${dur(b) == null ? '?' : dur(b) + (b.s === 'reading' ? '…' : '')}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="h2 wood-h">還沒借出（想讀）<i>${wants().length}</i></div>
+    ${wants().map(b => `<div class="want" onclick="openBook(${b.id})">${cover(b)}<div class="sp"><b>${esc(b.t)}</b><div class="note">${esc(b.a)}</div></div><button class="sbtn pri" onclick="event.stopPropagation();quick(${b.id},'reading')">借出</button></div>`).join('')}`, nav: cap2() };
+}
+
+/* ---------- V3 時間軸 ---------- */
+function v3() {
+  const tabs = `<div class="bar"><div class="t">閱讀時間軸</div><div class="ib" style="color:var(--pacc);font-size:26px" onclick="openAdd()">＋</div></div>
+    <div class="seg3">${[['line', '時間軸'], ['cal', '月曆'], ['want', '想讀']].map(([k, l]) => `<button class="${sub[3] === k ? 'on' : ''}" onclick="sub[3]='${k}';render()">${l}</button>`).join('')}</div>`;
+  if (sub[3] === 'cal') return { body: tabs + v3cal(), nav: '' };
+  if (sub[3] === 'want') return { body: tabs + v3want(), nav: '' };
+  const ys = y3 + '-01-01', ye = y3 + '-12-31', yS = D(ys), tot = days(ys, ye);
+  const pos = s => Math.max(0, Math.min(100, (D(s) - yS) / 864e5 / tot * 100));
+  const ok = b => full(b.st) && (b.s === 'reading' || full(b.en));
+  const rows = books.filter(b => ok(b) && b.st <= ye && (b.en || TODAY) >= ys).sort((a, b) => a.st > b.st ? 1 : -1);
+  const vague = books.filter(b => b.s !== 'want' && !ok(b));
+  const ev = [];
+  books.forEach(b => { if (full(b.st) && b.st.startsWith(y3)) ev.push([b.st, 's', b]); if (full(b.en) && b.en.startsWith(y3)) ev.push([b.en, 'e', b]); });
+  ev.sort((a, b) => a[0] < b[0] ? 1 : -1);
+  let lastM = '', log = '';
+  ev.forEach(([d, k, b]) => { const m = d.slice(0, 7); if (m !== lastM) { log += `<div class="logm">${+m.slice(5)} 月</div>`; lastM = m; }
+    log += `<div class="logi" onclick="openBook(${b.id})"><div class="dot">${md(d)}</div>${cover(b)}<div class="ev">${k === 's' ? '<em class="s">開始讀</em>' : `<em class="e">讀完</em>`}${esc(b.t)}${k === 'e' ? ` <span class="note3">・${dtxt(b)} ${'★'.repeat(b.r || 0)}</span>` : ''}</div></div>`; });
+  const body = tabs + `<div class="mnav"><button onclick="y3--;render()">‹</button>${y3} 年<button onclick="y3++;render()">›</button></div>
+    <div class="gantt"><div class="gaxis">${Array.from({ length: 12 }, (_, i) => `<span>${i + 1}</span>`).join('')}</div>
+    <div style="position:relative">${rows.length ? rows.map(b => { const l = pos(b.st), r = pos(b.en || TODAY) + 100 / tot;
+      return `<div class="grow" onclick="openBook(${b.id})"><div class="glab">${cover(b)}<div>${esc(b.t)}</div></div><div class="gtrack"><div class="gb ${b.s === 'reading' ? 'live' : ''}" style="--c:${b.c};left:${l}%;width:${Math.max(1.6, r - l)}%" title="${span(b)}"></div></div></div>`; }).join('') : '<div class="empty">這一年沒有閱讀紀錄</div>'}
+    ${y3 === 2026 ? `<div class="today" style="left:calc(92px + (100% - 92px) * ${pos(TODAY) / 100})"></div>` : ''}</div>
+    <div class="note3" style="margin-top:8px">條的長度＝開始到讀完；斜紋在動的＝還在讀。重疊的條＝同時在讀好幾本。</div></div>
+    ${vague.length ? `<div class="h2">日期不完整 <i>${vague.length} 本・畫不成條</i></div>${vague.map(b => `<div class="logi" onclick="openBook(${b.id})"><div class="dot">?</div>${cover(b)}<div class="ev">${esc(b.t)}<div class="note3">${span(b)}・想起來可以點開補</div></div></div>`).join('')}` : ''}
+    <div class="h2">閱讀日誌</div>${log || '<div class="empty">沒有紀錄</div>'}`;
+  return { body, nav: '' };
+}
+function v3cal() {
+  const [y, m] = m3.split('-').map(Number);
+  const first = new Date(y, m - 1, 1), n = new Date(y, m, 0).getDate();
+  const pad = s => String(s).padStart(2, '0');
+  let cells = '日一二三四五六'.split('').map(w => `<div class="wd">${w}</div>`).join('') + '<div></div>'.repeat(first.getDay());
+  const inMonth = new Set();
+  for (let d = 1; d <= n; d++) {
+    const ds = `${y}-${pad(m)}-${pad(d)}`, fut = ds > TODAY;
+    const on = fut ? [] : books.filter(b => full(b.st) && (b.s === 'reading' || full(b.en)) && b.st <= ds && (b.en || TODAY) >= ds);
+    on.forEach(b => inMonth.add(b));
+    const fin = books.find(b => b.en === ds);
+    cells += `<div class="d ${fut ? 'fut' : ''} ${ds === TODAY ? 'tod' : ''}">${d}${on.slice(0, 3).map(b => `<div class="ln" style="background:${b.c}" title="${esc(b.t)}"></div>`).join('')}${fin ? `<div onclick="openBook(${fin.id})">${cover(fin)}</div>` : ''}</div>`;
+  }
+  const mv = k => { const d = new Date(y, m - 1 + k, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+  return `<div class="mnav"><button onclick="m3='${mv(-1)}';render()">‹</button>${y} 年 ${m} 月<button onclick="m3='${mv(1)}';render()">›</button></div>
+    <div class="cal">${cells}</div><div class="note3" style="margin-top:8px">色條＝那天在讀哪幾本；有封面＝那天讀完。</div>
+    <div class="h2">這個月讀過 <i>${inMonth.size} 本</i></div>
+    ${[...inMonth].map(b => `<div class="logi" onclick="openBook(${b.id})"><div style="width:6px;height:30px;border-radius:3px;background:${b.c}"></div>${cover(b)}<div class="ev">${esc(b.t)}<div class="note3">${span(b)}</div></div></div>`).join('') || '<div class="empty">這個月沒讀書</div>'}`;
+}
+function v3want() {
+  const w = wants();
+  return `<p class="note" style="margin-top:0">排在越上面越先讀。按「開始讀」就記今天是開始日，跑到時間軸上。</p>
+    ${w.map((b, k) => `<div class="want"><div class="no">${k + 1}</div><div onclick="openBook(${b.id})" style="cursor:pointer">${cover(b)}</div><div class="sp" onclick="openBook(${b.id})" style="cursor:pointer"><b>${esc(b.t)}</b><div class="note">${esc(b.a)}</div><div class="note3">${b.p || '?'} 頁</div></div>
+      <div class="mv"><button onclick="moveWant(${b.id},-1)">▲</button><button onclick="moveWant(${b.id},1)">▼</button></div><button class="sbtn pri" onclick="quick(${b.id},'reading')">開始讀</button></div>`).join('') || '<div class="empty">想讀清單是空的</div>'}
+    <button class="btn ghost" onclick="openAdd('want')">＋ 加一本想讀</button>`;
+}
+
+/* ---------- V4 年度回顧 ---------- */
+function v4() {
+  if (sub[4] === 'list') return v4list();
+  if (sub[4] === 'want') return v4want();
+  const d = doneIn(y4), g = goal[y4] || 12, pages = d.reduce((s, b) => s + (b.p || 0), 0);
+  const dk = d.filter(b => dur(b) != null);
+  const avg = dk.length ? Math.round(dk.reduce((s, b) => s + dur(b), 0) / dk.length) : 0;
+  const by = (arr, f) => arr.slice().sort(f)[0];
+  const fast = by(dk, (a, b) => dur(a) - dur(b)), slow = by(dk, (a, b) => dur(b) - dur(a)), best = by(d, (a, b) => (b.r || 0) - (a.r || 0));
+  const noMonth = d.filter(b => !full(b.en));
+  const fact = (lab, b, txt) => b ? `<div class="fact" onclick="openBook(${b.id})">${cover(b)}<div><div class="lab">${lab}</div><b>${esc(b.t)}</b><div class="note3">${txt}</div></div></div>` : '';
+  const body = `<div class="hero4"><div class="yr"><button onclick="y4--;render()">‹</button>${y4} 年的閱讀<button onclick="y4++;render()">›</button><span class="sp"></span><span style="font-size:22px;cursor:pointer" onclick="openAdd()">＋</span></div>
+    <div class="row" style="align-items:flex-end;margin-top:12px"><div class="big">${d.length}</div><div style="padding-bottom:8px">本讀完<br><span style="opacity:.8;font-size:12px">目標 ${g} 本・${pages.toLocaleString()} 頁</span></div></div>
+    <div class="goal"><b style="width:${Math.min(100, d.length / g * 100)}%"></b></div>
+    <div style="font-size:12px;margin-top:6px;opacity:.9">平均一本 ${avg} 天${y4 === 2026 ? `・正在讀 ${reading().length} 本` : ''}</div></div>
+    <div class="h2">每個月讀完的書</div>
+    <div class="months">${Array.from({ length: 12 }, (_, m) => { const arr = d.filter(b => full(b.en) && D(b.en).getMonth() === m).reverse();
+      return `<div class="mon"><div class="mh">${m + 1}月${arr.length ? ' · ' + arr.length : ''}</div><div class="stk">${arr.map(b => `<div onclick="openBook(${b.id})">${cover(b)}</div>`).join('')}</div></div>`; }).join('')}</div>
+    ${noMonth.length ? `<div class="mon" style="margin-top:8px;min-height:0"><div class="mh">月份不記得 · ${noMonth.length}</div><div class="stk">${noMonth.map(b => `<div onclick="openBook(${b.id})">${cover(b)}</div>`).join('')}</div></div>` : ''}
+    ${doneUnknown().length ? `<div class="note3" style="margin-top:8px">另有 ${doneUnknown().length} 本不記得哪一年讀的，在「全部書單」裡。</div>` : ''}
+    <div class="h2">這一年的紀錄</div>
+    ${fact('⚡ 最快讀完', fast, fast && span(fast))}${fact('🐢 讀最久', slow, slow && span(slow))}${fact('❤️ 最喜歡', best, best && stars(best.r))}
+    ${!d.length ? '<div class="empty">這一年還沒有讀完的書</div>' : ''}
+    ${y4 === 2026 ? `<div class="h2">正在讀</div>${reading().map(b => `<div class="fact" onclick="openBook(${b.id})">${cover(b)}<div class="sp"><b>${esc(b.t)}</b><div class="note3">${span(b)}</div><div class="pbar" style="margin-top:6px"><b style="width:${b.pg || 0}%"></b></div></div><span class="note">${b.pg || 0}%</span></div>`).join('')}` : ''}`;
+  return { body, nav: cap4() };
+}
+function cap4() { return `<div class="capsule">${[['year', '回顧'], ['list', '全部書單'], ['want', '想讀']].map(([k, l]) => `<div class="${sub[4] === k ? 'on' : ''}" onclick="sub[4]='${k}';render()">${l}</div>`).join('')}</div>`; }
+function v4list() {
+  const arr = books.filter(b => f4 === 'all' || b.s === f4).sort((a, b) => (b.en || b.st || '0') > (a.en || a.st || '0') ? 1 : -1);
+  return { body: `<div class="bar"><div class="t">全部書單</div><div class="ib" style="color:var(--pacc);font-size:26px" onclick="openAdd()">＋</div></div>
+    <div class="chips" style="margin-bottom:8px">${[['all', '全部'], ['reading', '閱讀中'], ['done', '已讀'], ['want', '想讀']].map(([k, l]) => `<button class="chip ${f4 === k ? 'on' : ''}" onclick="f4='${k}';render()">${l}</button>`).join('')}</div>
+    ${arr.map(b => `<div class="lrow" onclick="openBook(${b.id})">${cover(b)}<div class="sp"><b>${esc(b.t)}</b><div class="note">${esc(b.a)}</div><div class="note3">${span(b)}</div>${b.s === 'done' ? `<div class="st5">${'★'.repeat(b.r || 0)}</div>` : ''}</div><span class="note3">${SL[b.s]}</span></div>`).join('')}`, nav: cap4() };
+}
+function v4want() {
+  return { body: `<div class="bar"><div class="t">想讀</div><div class="ib" style="color:var(--pacc);font-size:26px" onclick="openAdd('want')">＋</div></div>
+    <div class="grid3">${wants().map(b => `<div class="gi"><div onclick="openBook(${b.id})">${cover(b)}</div><div class="gt">${esc(b.t)}</div><button class="sbtn" style="margin-top:5px;width:100%;background:var(--pacc);color:#fff" onclick="quick(${b.id},'reading')">開始讀</button></div>`).join('')}
+    <div class="gi" onclick="openAdd('want')"><div class="cv" style="--c:transparent;border:2px dashed var(--pline);box-shadow:none;display:grid;place-items:center;color:var(--pink3);font-size:28px">＋</div></div></div>`, nav: cap4() };
+}
+
+/* ---------- V5 封面流 ---------- */
+function v5() {
+  if (sub[5] === 'wall') return v5wall();
+  const r = reading();
+  i5 = Math.max(0, Math.min(i5, r.length - 1));
+  const cur = r[i5];
+  document.getElementById('glow').style.background = cur ? `radial-gradient(120% 80% at 50% 0%, ${cur.c}CC, transparent 70%)` : 'none';
+  const flow = r.map((b, k) => { const o = k - i5, a = Math.abs(o);
+    return `<div class="fi" style="transform:translateX(calc(-50% + ${o * 120}px)) rotateY(${-o * 42}deg) scale(${a ? .74 : 1});opacity:${a > 2 ? 0 : a ? .55 : 1};z-index:${10 - a}" onclick="${o ? `i5=${k};render()` : `openBook(${b.id})`}">${cover(b)}<div class="refl">${cover(b)}</div></div>`; }).join('');
+  const body = `<div class="bar" style="position:relative"><div class="t">正在讀</div><div class="ib" style="color:#fff;font-size:26px" onclick="openAdd()">＋</div></div>
+    ${cur ? `<div class="flow">${flow}</div>
+    <div class="now" style="position:relative"><div class="tt">${esc(cur.t)}</div><div class="note">${esc(cur.a)}</div>
+      <div class="pbar"><b style="width:${cur.pg || 0}%"></b></div><div class="note3">${cur.pg || 0}%・${span(cur)}${r.length > 1 ? `・左右點切換（${i5 + 1}/${r.length}）` : ''}</div>
+      <div class="acts"><button onclick="openBook(${cur.id})">更新進度</button><button class="go" onclick="quick(${cur.id},'done')">✓ 讀完了</button></div></div>`
+    : `<div class="empty" style="margin-top:40px">現在沒有在讀的書<br>從下面「接下來想讀」挑一本開始吧</div>`}
+    <div class="h2" style="position:relative">接下來想讀 <i>${wants().length}</i><span class="more" onclick="sub[5]='wall';f5='want';render()">全部 ›</span></div>
+    <div class="hscroll">${wants().map(b => `<div class="tile" onclick="openBook(${b.id})">${cover(b)}<div class="tn">${esc(b.t)}</div><button class="sbtn" style="margin-top:4px" onclick="event.stopPropagation();quick(${b.id},'reading')">▶ 開始</button></div>`).join('')}<div class="tile" onclick="openAdd('want')"><div class="cv" style="--c:transparent;border:2px dashed var(--pline);box-shadow:none;display:grid;place-items:center;font-size:28px;color:var(--pink3)">＋</div></div></div>
+    <div class="h2">最近讀完<span class="more" onclick="sub[5]='wall';f5='done';render()">書牆 ›</span></div>
+    <div class="hscroll">${done().slice(0, 8).map(b => `<div class="tile" onclick="openBook(${b.id})">${cover(b)}<div class="tn">${esc(b.t)}</div><div class="note3">${ymd(b.st)}–${ymd(b.en)}</div></div>`).join('')}</div>`;
+  return { body, nav: cap5() };
+}
+function cap5() { return `<div class="capsule">${[['home', '📖 正在讀'], ['wall', '🧱 書牆']].map(([k, l]) => `<div class="${sub[5] === k ? 'on' : ''}" onclick="sub[5]='${k}';render()">${l}</div>`).join('')}<div onclick="openAdd()">＋</div></div>`; }
+function v5wall() {
+  document.getElementById('glow').style.background = 'none';
+  const arr = (f5 === 'all' ? [...reading(), ...done(), ...wants()] : f5 === 'done' ? done() : f5 === 'want' ? wants() : reading());
+  return { body: `<div class="bar"><div class="t">書牆</div><span class="note">${arr.length} 本</span></div>
+    <div class="chips" style="margin-bottom:12px">${[['all', '全部'], ['reading', '閱讀中'], ['done', '讀完'], ['want', '想讀']].map(([k, l]) => `<button class="chip ${f5 === k ? 'on' : ''}" onclick="f5='${k}';render()">${l}</button>`).join('')}</div>
+    <div class="mosaic">${arr.map(b => `<div class="mz ${b.s}" onclick="openBook(${b.id})">${cover(b)}${b.s === 'want' ? '<div class="tagw">想讀</div>' : ''}<div class="ov5">${b.s === 'done' ? `${ymd(b.st)}–${ymd(b.en)}<br>${dur(b) == null ? '' : dur(b) + ' 天 '}${'★'.repeat(b.r || 0)}` : b.s === 'reading' ? `讀到 ${b.pg || 0}%<br>${dtxt(b)}` : esc(b.t)}</div></div>`).join('')}</div>`, nav: cap5() };
+}
+
+/* ---------- 書籍詳情（所有版本共用：改狀態、日期、評分、心得、封面） ---------- */
+let cur = null;
+function openBook(id) { cur = id; drawDetail(); const ov = document.getElementById('ov'); ov.classList.toggle('full', V === 2 || V === 5); ov.classList.add('show'); }
+function closeSheet() { document.getElementById('ov').classList.remove('show'); }
+function drawDetail() {
+  const b = byId(cur); if (!b) return closeSheet();
+  const full = V === 2 || V === 5;
+  document.getElementById('sheet').innerHTML = `${full ? '' : '<div class="grab"></div>'}
+  <div class="shh"><button onclick="closeSheet()">${full ? '‹ 放回去' : '完成'}</button><b>${SL[b.s]}</b><button class="del" onclick="if(confirm('從書櫃移除《${esc(b.t)}》？')){books=books.filter(x=>x.id!==${b.id});closeSheet();render()}">移除</button></div>
+  <div class="dtop">${cover(b)}<div class="sp"><div class="dt-t">${esc(b.t)}</div><div class="note">${esc(b.a)}</div><div class="note3">${esc(b.tag || '')}${b.p ? '・' + b.p + ' 頁' : ''}</div>
+    ${b.s === 'done' ? `<div class="stars">${[1, 2, 3, 4, 5].map(n => `<span onclick="setF('r',${n})">${n <= (b.r || 0) ? '★' : '<s>★</s>'}</span>`).join('')}</div>` : ''}</div></div>
+  <div class="seg">${['want', 'reading', 'done'].map(s => `<button class="${b.s === s ? 'on' : ''}" onclick="setStatus('${s}')">${SL[s]}</button>`).join('')}</div>
+  <div class="hint">切到「閱讀中」會自動記今天是開始日；切到「已讀」會記今天讀完。日期都可以再改，以前的書可以選「大概年份」或「不記得」。</div>
+  ${b.s !== 'want' ? `<div class="dates fld">${dateField(b, 'st', '開始讀', 'b')}
+    ${b.s === 'done' ? dateField(b, 'en', '讀完', 'b') : `<div><label>讀完</label><div class="dm" style="visibility:hidden"><button>.</button></div><div class="unk">還在讀</div></div>`}</div>
+    <div class="dur">${dur(b) != null ? (b.s === 'done' ? `從 ${ymd(b.st)} 到 ${ymd(b.en)}，共 <b>${dur(b)}</b> 天${b.p ? `・平均一天 ${Math.round(b.p / dur(b))} 頁` : ''}` : `已經讀了 <b>${dur(b)}</b> 天`)
+      : `${ymd(b.st)} – ${b.s === 'done' ? ymd(b.en) : '還在讀'}<br><span class="note3">日期不完整，不算天數；統計（平均幾天、最快讀完）會跳過這本，但讀完的本數照算${b.en && b.en.length === 4 ? '，算在 ' + b.en + ' 年' : ''}。</span>`}</div>` : ''}
+  ${b.s === 'reading' ? `<div class="fld"><label>進度 ${b.pg || 0}%</label><input type="range" min="0" max="100" value="${b.pg || 0}" oninput="this.previousElementSibling.textContent='進度 '+this.value+'%'" onchange="setF('pg',+this.value)"></div>
+    <button class="btn" onclick="setStatus('done')">✓ 讀完了（記今天 ${md(TODAY)}）</button>` : ''}
+  ${b.s === 'want' ? `<button class="btn" onclick="setStatus('reading')">▶ 今天開始讀</button>` : ''}
+  <div class="fld"><label>心得・摘句</label><textarea placeholder="寫一句話也好" onchange="setF('note',this.value)">${esc(b.note || '')}</textarea></div>
+  <label class="btn ghost">📷 換封面（拍照或選圖片）<input type="file" accept="image/*" onchange="pickImg(this,'book')"></label>`;
+}
+function setF(k, v) { const b = byId(cur); b[k] = v; drawDetail(); render(); }
+/* 一個日期欄：確切日期／大概年份／不記得 */
+const dmode = s => !s || full(s) ? 'date' : s === '?' ? 'unk' : 'year';
+function dateField(o, k, label, ctx) {
+  const v = o[k], m = dmode(v);
+  return `<div><label>${label}</label>
+    <div class="dm">${[['date', '日期'], ['year', '大概年份'], ['unk', '不記得']].map(([x, l]) => `<button class="${m === x ? 'on' : ''}" onclick="setMode('${ctx}','${k}','${x}')">${l}</button>`).join('')}</div>
+    ${m === 'date' ? `<input type="date" value="${full(v) ? v : ''}" max="${TODAY}" onchange="setD('${ctx}','${k}',this.value||'?')">`
+      : m === 'year' ? `<input type="number" min="1950" max="2026" value="${v}" onchange="setD('${ctx}','${k}',String(Math.min(2026,Math.max(1950,+this.value||2026))))">`
+      : `<div class="unk">不記得</div>`}</div>`;
+}
+function setD(ctx, k, v) {
+  const o = ctx === 'b' ? byId(cur) : picked; o[k] = v;
+  if (full(o.st) && full(o.en) && o.en < o.st) { if (k === 'st') o.en = o.st; else o.st = o.en; }
+  if (ctx === 'b') { drawDetail(); render(); } else drawAdd();
+}
+function setMode(ctx, k, m) {
+  const o = ctx === 'b' ? byId(cur) : picked, v = o[k];
+  setD(ctx, k, m === 'unk' ? '?' : m === 'year' ? (v && v !== '?' ? v.slice(0, 4) : '2026') : (full(v) ? v : v && v !== '?' && v !== '2026' ? v + '-01-01' : TODAY));
+}
+function setStatus(s) {
+  const b = byId(cur); b.s = s;
+  if (s === 'want') { delete b.st; delete b.en; }
+  if (s === 'reading') { b.st = b.st || TODAY; delete b.en; b.pg = b.pg || 0; }
+  if (s === 'done') { b.st = b.st || TODAY; b.en = TODAY; }
+  drawDetail(); render();
+}
+function quick(id, s) { cur = id; setStatus(s); if (s === 'done') { openBook(id); } }
+function moveWant(id, d) {
+  const w = wants(), k = w.findIndex(b => b.id === id), j = k + d; if (j < 0 || j >= w.length) return;
+  const a = books.indexOf(w[k]), c = books.indexOf(w[j]); [books[a], books[c]] = [books[c], books[a]]; render();
+}
+function pickImg(inp, where) {
+  const f = inp.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => { if (where === 'book') { byId(cur).img = rd.result; drawDetail(); render(); } else { picked.img = rd.result; drawAdd(); } };
+  rd.readAsDataURL(f);
+}
+
+/* ---------- 新增書 ---------- */
+let picked = null, addQ = '';
+function openAdd(st = 'want') { picked = null; addQ = ''; addSt = st; drawAdd(); const ov = document.getElementById('ov'); ov.classList.remove('full'); ov.classList.add('show'); setTimeout(() => { const e = document.getElementById('addq'); e && e.focus(); }, 50); }
+let addSt = 'want';
+function drawAdd() {
+  const sh = document.getElementById('sheet');
+  if (!picked) {
+    sh.innerHTML = `<div class="grab"></div><div class="shh"><button onclick="closeSheet()">取消</button><b>新增一本書</b><button style="visibility:hidden">.</button></div>
+      <input class="search" id="addq" placeholder="輸入書名、作者或 ISBN" value="${esc(addQ)}" oninput="addQ=this.value;drawRes()">
+      <div class="hint" style="margin:-4px 0 6px">實作時：用 Google Books／Open Library 搜尋自動帶封面；台灣的書貼博客來網址也能抓封面（跟 YT 加頻道一樣只給網址）。</div>
+      <div id="addRes"></div>`;
+    drawRes();
+  } else {
+    const p = picked;
+    if (addSt !== 'want') { p.st = p.st || TODAY; if (addSt === 'done') p.en = p.en || TODAY; }
+    sh.innerHTML = `<div class="grab"></div><div class="shh"><button onclick="picked=null;drawAdd()">‹ 重選</button><b>加入書櫃</b><button onclick="commitAdd()" style="font-weight:800">加入</button></div>
+      <div class="dtop">${cover(p)}<div class="sp"><div class="dt-t">${esc(p.t)}</div><div class="note">${esc(p.a || '作者未填')}</div>
+      ${!p.i && !p.img ? '<div class="note3" style="margin-top:6px">沒有找到封面，先用書名色塊，也可以拍一張</div>' : ''}</div></div>
+      <label class="btn ghost" style="margin-top:12px">📷 ${p.img ? '換一張' : '拍封面／選圖片'}<input type="file" accept="image/*" onchange="pickImg(this,'add')"></label>
+      <div class="seg">${['want', 'reading', 'done'].map(s => `<button class="${addSt === s ? 'on' : ''}" onclick="addSt='${s}';drawAdd()">${SL[s]}</button>`).join('')}</div>
+      ${addSt !== 'want' ? `<div class="dates fld">${dateField(p, 'st', '開始讀', 'p')}${addSt === 'done' ? dateField(p, 'en', '讀完', 'p') : ''}</div>
+        ${addSt === 'done' ? '<div class="hint">以前讀的書記不得日期？選「大概年份」或「不記得」就好，之後想起來再補。</div>' : ''}` : ''}
+      <button class="btn" onclick="commitAdd()">加入「${SL[addSt]}」</button>`;
+  }
+}
+function drawRes() {
+  const q = addQ.trim().toLowerCase();
+  const own = new Set(books.map(b => b.t));
+  const pool = [...catalog, ...books.map(b => ({ ...b, own: true }))].filter(b => !q || (b.t + b.a + (b.i || '')).toLowerCase().includes(q));
+  const el = document.getElementById('addRes'); if (!el) return;
+  el.innerHTML = (q ? '' : '<div class="note3" style="margin:4px 0">試試搜「勇氣」「迷宮」，或打一個找不到的書名</div>') +
+    pool.slice(0, 8).map((b, k) => `<div class="res" onclick="${b.own ? `closeSheet();openBook(${b.id})` : `pick(${catalog.indexOf(b)})`}">${cover(b)}<div><b>${esc(b.t)}</b><div class="note">${esc(b.a)}</div>${!b.i ? '<div class="note3">沒有封面圖</div>' : ''}</div><span class="add">${b.own ? '已在書櫃' : '＋ 加入'}</span></div>`).join('') +
+    (q && !pool.some(b => b.t === addQ.trim()) ? `<div class="res" onclick="pickManual()"><div class="cv" style="--c:#888;width:44px"><span>?</span></div><div><b>手動新增「${esc(addQ.trim())}」</b><div class="note">之後可以拍封面</div></div><span class="add">＋</span></div>` : '');
+}
+function pick(k) { picked = { ...catalog[k] }; drawAdd(); }
+function pickManual() { picked = { t: addQ.trim(), a: '', c: ['#6B5B95', '#88B04B', '#955251', '#45B8AC', '#D65076'][Math.floor(Math.random() * 5)] }; drawAdd(); }
+function commitAdd() {
+  const p = picked, b = { ...p, id: nextId++, s: addSt };
+  if (addSt !== 'want') b.st = p.st || TODAY; else { delete b.st; delete b.en; }
+  if (addSt === 'done') { b.en = p.en || TODAY; b.r = 0; } else delete b.en;
+  if (addSt === 'reading') b.pg = 0;
+  books.unshift(b); closeSheet(); render(); openBook(b.id);
+}
+
+/* ---------- 版本說明 ---------- */
+const VERS = [
+  { n: '01 書櫃格狀（主流）', tag: '主流做法・像 Goodreads／讀墨／Apple Books',
+    h: '分段切狀態，封面三欄格狀',
+    pts: ['最上面分段：全部／閱讀中／想讀／已讀，旁邊有數量', '「全部」會分三區，各區點「全部 ›」直接切過去', '已讀可以依最近讀完／評分／書名排序；🔍 搜尋書名作者', '閱讀中封面右上角 % ＋ 進度條；已讀下面是星星跟起訖日期', '底部分頁「統計」：年度目標環、每月讀幾本、平均幾天一本'],
+    good: '最好懂、找書最快；書多了也不會亂。', bad: '看起來就是「一個清單」，沒有書櫃的感覺。',
+    tr: '點「想讀」裡的《精實創業》→ 按「今天開始讀」→ 回到「全部」看它跑到閱讀中。再切到「統計」改目標。' },
+  { n: '02 擬真木頭書櫃', tag: '最像「電子書櫃」',
+    h: '每一層架子＝一種狀態，書真的立在架上',
+    pts: ['一層一種：閱讀中／想讀／每一年讀完各一層／年份不記得（以前的書）', '紅色緞帶掛著讀完那天、金色書籤越長＝讀得越多', '可切「書脊朝外」：書脊寬度照頁數，像真的書架', '每層最後的虛線格「＋」直接放一本到那一層', '點書＝把書抽出來（全螢幕）；第二頁「借閱卡」用圖書館卡片的樣子列起訖日期'],
+    good: '最有收藏感，滑起來最療癒；書脊模式特別像實體書櫃。', bad: '一層一列橫滑，書多時要一直左右滑；找特定一本比較慢（要靠＋旁的搜尋）。',
+    tr: '切「書脊朝外」看看。點虛線「＋」放一本到「想讀」層。切到「借閱卡」點一行改日期。' },
+  { n: '03 閱讀時間軸', tag: '以「起訖日期」為主角',
+    h: '每本書一條橫條，從開始讀畫到讀完',
+    pts: ['甘特圖：一眼看出哪段時間在讀什麼、哪幾本同時在讀、哪幾個月空窗', '還在讀的條是動態斜紋，一路畫到紅色「今天」線', '下面「閱讀日誌」照時間列：開始讀／讀完、花幾天、幾顆星', '「月曆」：每天的色條＝那天在讀哪幾本，讀完那天放封面', '「想讀」：可以 ▲▼ 排順序，按「開始讀」就上時間軸'],
+    good: '起訖日期最有用的一版，空窗期、同時讀太多本都看得出來。', bad: '封面變很小，書櫃感最弱；適合在意「讀書節奏」的人。',
+    tr: '切去 2025 年看看。到「月曆」按 ‹ 回 10 月，看讀完那天的封面。' },
+  { n: '04 年度回顧', tag: '像 Goodreads 的 Year in Books',
+    h: '首頁就是今年讀了幾本，每個月的封面疊在一起',
+    pts: ['大數字：今年讀完幾本、目標、總頁數、平均幾天一本', '12 格月份，每格疊著那個月讀完的封面，點封面看詳情', '最快讀完／讀最久／最喜歡 自動挑出來', '可以 ‹ › 切年份回顧去年', '下方膠囊：回顧／全部書單（有篩選、起訖日期、星星）／想讀'],
+    good: '最有成就感、最想截圖分享；年底回顧很好用。', bad: '年初幾乎是空的；想讀清單被放在第三頁。',
+    tr: '把《三體》點開按「讀完了」，看 12 月格子多一本、大數字 +1。' },
+  { n: '05 沉浸封面流', tag: '封面最大、最好看',
+    h: '正在讀的書用 3D 封面流排開，背景跟著封面變色',
+    pts: ['左右點切換正在讀的書，背景光暈換成那本書的顏色', '大封面下面直接是進度、開始日期、第幾天、「✓ 讀完了」', '下面兩排：接下來想讀（可直接 ▶ 開始）、最近讀完（附起訖日期）', '「書牆」：所有封面無縫拼起來，底部浮出日期／天數／星星；想讀的是灰的', '點書＝全螢幕詳情'],
+    good: '最漂亮、最像在逛自己的收藏；封面圖的價值發揮最大。', bad: '只突顯「正在讀」，如果常常同時讀很多本或很久沒讀，首頁會比較空。',
+    tr: '點旁邊的封面切換看背景變色。按「✓ 讀完了」後去「書牆」找它。' },
+];
+function notes() {
+  const v = VERS[V - 1];
+  document.getElementById('notes').innerHTML = `<span class="tag">${v.tag}</span><h2>${v.n}</h2><div>${v.h}</div>
+    <h3>這版的畫面</h3><ul>${v.pts.map(p => `<li>${p}</li>`).join('')}</ul>
+    <div class="box"><b>優點：</b>${v.good}<br><b>缺點：</b>${v.bad}</div>
+    <div class="try">👉 試試看：${v.tr}</div>
+    <div class="box"><b>五版都一樣的：</b>點任何一本書 → 可改狀態、開始／讀完日期（每個日期可選 日期／大概年份／不記得；兩頭都確切才算天數，不完整的書照算本數、不進平均天數）、評分、心得摘句、換封面（拍照）。
+    「＋」新增：搜尋自動帶封面；找不到可以手動打書名再拍封面。資料會接 R2 同步。</div>`;
+}
+
+/* ---------- render ---------- */
+function render() {
+  const a = document.activeElement, k = a && a.dataset && a.dataset.k, pos = a && a.selectionStart;
+  const ph = document.getElementById('phone'); ph.className = 'phone v' + V;
+  if (V !== 5) document.getElementById('glow').style.background = 'none';
+  const scr = document.getElementById('scr'), top = scr.scrollTop;
+  const r = [v1, v2, v3, v4, v5][V - 1]();
+  scr.innerHTML = r.body;
+  document.getElementById('nav').innerHTML = r.nav + (V === 3 ? '<div class="fab" onclick="openAdd()">＋</div>' : '');
+  scr.scrollTop = top;
+  if (k) { const e = document.querySelector(`[data-k="${k}"]`); if (e) { e.focus(); try { e.setSelectionRange(pos, pos); } catch (_) {} } }
+  document.getElementById('vtabs').innerHTML = VERS.map((v, i) => `<button class="${V === i + 1 ? 'on' : ''}" onclick="go(${i + 1})">${v.n}</button>`).join('');
+  notes();
+}
+function go(n) { V = n; closeSheet(); document.getElementById('scr').scrollTop = 0; render(); }
+render();
+</script>
+</body>
+</html>
