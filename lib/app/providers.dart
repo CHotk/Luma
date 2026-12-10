@@ -9,6 +9,8 @@ import '../data/repositories/smoking_repository.dart';
 import '../data/repositories/book_repository.dart';
 import '../data/repositories/drinking_repository.dart';
 import '../data/services/book_search_service.dart';
+import '../data/repositories/job_radar_repository.dart';
+import '../data/services/job_radar_service.dart';
 import '../data/repositories/diary_repository.dart';
 import '../data/repositories/error_log_repository.dart';
 import '../data/repositories/fitness_repository.dart';
@@ -128,6 +130,16 @@ final bookRepositoryProvider = Provider<BookRepository>(
 /// 新增書時搜尋封面用；測試換成假的，不打網路。
 final bookSearchServiceProvider = Provider<BookSearchService>(
   (ref) => BookSearchService(),
+);
+
+/// 接案雷達（2026-12-10）：關鍵字、找到的貼文、Threads／Telegram 金鑰。
+final jobRadarRepositoryProvider = Provider<JobRadarRepository>(
+  (ref) => JobRadarRepository(ref.watch(keyValueStoreProvider)),
+);
+
+/// 接案雷達打 Threads／Telegram 用；測試換成假的，不打網路。
+final jobRadarServiceProvider = Provider<JobRadarService>(
+  (ref) => JobRadarService(),
 );
 
 final fitnessRepositoryProvider = Provider<FitnessRepository>(

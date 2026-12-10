@@ -102,6 +102,11 @@ abstract final class AppColors {
   static const bookAccent = Color(0xFFE8B96A);
   static const bookAccentInk = Color(0xFF2A1C0C);
 
+  /// 接案雷達（2026-12-10）：雷達掃描的天藍色。
+  static const radarAccent = Color(0xFF5CC8FF);
+  static const radarAccentInk = Color(0xFF06202E);
+  static const radarSheet = Color(0xFF121A22);
+
   /// 木頭書櫃那一頁：櫃子內側的深色、層板上中下三段木色、讀完那天的紅緞帶、
   /// 讀到哪的金書籤。
   static const bookShelfInsideTop = Color(0xFF20150E);

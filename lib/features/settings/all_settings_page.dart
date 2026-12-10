@@ -63,6 +63,7 @@ SettingsSection settingsSectionFor(String? location) {
     '/smoking-log',
     '/drinking-log',
     '/bookshelf',
+    '/job-radar',
     '/debug-log',
     '/local-storage',
   ])) {

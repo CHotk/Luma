@@ -35,6 +35,7 @@ const appHomeCards = <HomeCard>[
   (id: 'smoking', label: '抽菸記錄'),
   (id: 'drinking', label: '喝酒記錄'),
   (id: 'bookshelf', label: '書櫃'),
+  (id: 'jobRadar', label: '接案雷達'),
   (id: 'sync', label: '多裝置同步'),
   (id: 'debug', label: '除錯'),
 ];
@@ -148,6 +149,13 @@ class AppHomePage extends ConsumerWidget {
         icon: Icons.auto_stories_outlined,
         color: AppColors.bookAccent,
         route: '/bookshelf',
+      ),
+      const _HomeItem(
+        id: 'jobRadar',
+        label: '接案雷達',
+        icon: Icons.radar_rounded,
+        color: AppColors.radarAccent,
+        route: '/job-radar',
       ),
       const _HomeItem(
         id: 'sync',

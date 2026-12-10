@@ -57,6 +57,7 @@ const _rules = <(String prefix, String label, Color color)>[
   ('smoking.', '抽菸記錄', Color(0xFFB0A8A0)),
   ('drinking.', '喝酒記錄', Color(0xFFE0607E)),
   ('books.', '書櫃', Color(0xFFE8B96A)),
+  ('job_radar.', '接案雷達', Color(0xFF5CC8FF)),
   ('debt.', '負債管理', Color(0xFFFF9F7A)),
   ('ledger.', '記帳', Color(0xFF5FE0A8)),
   ('i88.', 'i88', Color(0xFFE08F5F)),

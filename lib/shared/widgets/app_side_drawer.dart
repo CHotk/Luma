@@ -70,6 +70,7 @@ class _AppSideDrawerState extends State<AppSideDrawer> {
     final isSmoking = location.startsWith('/smoking-log');
     final isDrinking = location.startsWith('/drinking-log');
     final isBookshelf = location.startsWith('/bookshelf');
+    final isJobRadar = location.startsWith('/job-radar');
     final isLanguage =
         !isHome &&
         !isDiary &&
@@ -85,7 +86,8 @@ class _AppSideDrawerState extends State<AppSideDrawer> {
         !isI88 &&
         !isSmoking &&
         !isDrinking &&
-        !isBookshelf;
+        !isBookshelf &&
+        !isJobRadar;
 
     return Drawer(
       width: 270,
@@ -271,6 +273,15 @@ class _AppSideDrawerState extends State<AppSideDrawer> {
                           onTap: () {
                             Navigator.of(context).pop();
                             if (!isBookshelf) context.go('/bookshelf');
+                          },
+                        ),
+                        _NavItem(
+                          icon: Icons.radar_rounded,
+                          label: '接案雷達',
+                          active: isJobRadar,
+                          onTap: () {
+                            Navigator.of(context).pop();
+                            if (!isJobRadar) context.go('/job-radar');
                           },
                         ),
                         const Padding(

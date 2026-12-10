@@ -26,6 +26,7 @@ void main() {
     '抽菸記錄': '/smoking-log',
     '喝酒記錄': '/drinking-log',
     '書櫃': '/bookshelf',
+    '接案雷達': '/job-radar',
     '本機儲存': '/local-storage',
     '多裝置同步': '/sync',
     '除錯': '/debug-log',

@@ -36,6 +36,8 @@ import '../../domain/models/drinking_entry.dart';
 import '../repositories/drinking_repository.dart';
 import '../../domain/models/book.dart';
 import '../repositories/book_repository.dart';
+import '../../domain/models/job_radar.dart';
+import '../repositories/job_radar_repository.dart';
 import '../repositories/fitness_repository.dart';
 import '../repositories/history_repository.dart';
 import '../repositories/kana_exam_repository.dart';
@@ -1354,6 +1356,35 @@ class R2SyncService {
     allForUpload: repo.allForUpload,
     onPhase: onPhase,
   );
+
+  /// 接案雷達（2026-12-10）：關鍵字（`job_radar_keywords.json`）跟找到的
+  /// 貼文（`job_radar_hits.json`，同步是為了多台裝置不重複推 Telegram）。
+  /// Threads／Telegram token 不同步（帳密類只存本機）。
+  Future<({int downloaded, int uploaded})> syncJobRadar(
+    JobRadarRepository repo, {
+    void Function(SyncPhase phase)? onPhase,
+  }) async {
+    final kw = await _syncRecords<JobKeyword>(
+      key: 'job_radar_keywords.json',
+      fromJson: JobKeyword.fromJson,
+      toJson: (e) => e.toJson(),
+      mergeFromCloud: repo.mergeKeywordsFromCloud,
+      allForUpload: repo.keywordsForUpload,
+      onPhase: onPhase,
+    );
+    final hits = await _syncRecords<JobHit>(
+      key: 'job_radar_hits.json',
+      fromJson: JobHit.fromJson,
+      toJson: (e) => e.toJson(),
+      mergeFromCloud: repo.mergeHitsFromCloud,
+      allForUpload: repo.hitsForUpload,
+      onPhase: onPhase,
+    );
+    return (
+      downloaded: kw.downloaded + hits.downloaded,
+      uploaded: kw.uploaded + hits.uploaded,
+    );
+  }
 
   /// 五十音／詞彙考試紀錄（`kana_exam.json`）。
   Future<({int downloaded, int uploaded})> syncKanaExam(
